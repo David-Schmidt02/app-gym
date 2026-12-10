@@ -195,7 +195,7 @@ export default function Progreso() {
   return (
     <>
       <header className="cabecera">
-        <h1 className="cabecera__titulo">Progreso</h1>
+        <h1 className="visualmente-oculto">Progreso</h1>
         <PestanasProgreso />
       </header>
       <Estado datos={ejercicios.datos} error={ejercicios.error} reintentar={ejercicios.reintentar}>

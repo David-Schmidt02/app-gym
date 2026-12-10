@@ -181,7 +181,7 @@ export default function Cuerpo() {
   return (
     <>
       <header className="cabecera">
-        <h1 className="cabecera__titulo">Cuerpo</h1>
+        <h1 className="visualmente-oculto">Cuerpo</h1>
         <button type="button" className="boton boton--principal boton--chico" onClick={() => setHoja({ id: Date.now() })}>
           <Icono nombre="mas" tamano={18} />
           Anotar

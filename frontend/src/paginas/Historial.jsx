@@ -113,7 +113,7 @@ export default function Historial() {
   return (
     <>
       <header className="cabecera">
-        <h1 className="cabecera__titulo">Historial</h1>
+        <h1 className="visualmente-oculto">Historial</h1>
         <PestanasProgreso />
       </header>
       <Estado datos={datos} error={error} reintentar={reintentar}>

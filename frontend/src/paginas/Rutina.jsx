@@ -634,7 +634,7 @@ export default function Rutina() {
   return (
     <>
       <header className="cabecera">
-        <h1 className="cabecera__titulo">Rutina</h1>
+        <h1 className="visualmente-oculto">Rutina</h1>
         <div className="segmentado segmentado--pestanas" role="tablist" aria-label="Secciones de la rutina">
           {PESTANAS.map((p) => (
             <button key={p.valor} type="button" role="tab" aria-selected={pestana === p.valor} onClick={() => setPestana(p.valor)}>

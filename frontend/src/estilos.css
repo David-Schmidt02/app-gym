@@ -323,6 +323,11 @@ a {
   min-height: 48px;
 }
 
+/* Sin título visible, lo que queda de la cabecera (pestañas o acciones) va a la derecha */
+.cabecera > .visualmente-oculto:first-child + * {
+  margin-inline-start: auto;
+}
+
 .cabecera__titulo {
   font-family: var(--f-display);
   font-size: 30px;
