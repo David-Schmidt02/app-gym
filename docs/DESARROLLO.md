@@ -1,6 +1,6 @@
 # Gym · desarrollo (Android)
 
-> **Versión** 1.5.0 · **Última actualización** 2026-12-10
+> **Versión** 1.5.1 · **Última actualización** 2026-12-10
 
 La presentación y las capturas están en el [README](../README.md). Esta rama (`mobile-nativo`) es la app Android local-first; la versión web con backend está en [`main`](https://github.com/David-Schmidt02/app-gym/blob/main/docs/DESARROLLO.md).
 
@@ -84,6 +84,7 @@ docs/capturas/      capturas del README
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| 1.5.1 | 2026-12-10 | `mobile-nativo` pasa a ser la rama por defecto del repo: los enlaces del README a la versión web apuntan a `main` explícitamente (`/tree/main`). |
 | 1.5.0 | 2026-12-10 | Cada ejercicio dice con qué se hace (barra, mancuerna, polea o máquina) y eso fija de a cuánto sube: 5 kg, o 2,5 en mancuerna. Reemplaza al incremento editable. La descarga y el ajuste por estancamiento redondean al valor cargable más cercano y bajan al menos un escalón. Los ejercicios existentes se migran solos según el nombre (también al restaurar un respaldo viejo) y los de peso corporal quedan archivados. Progreso elige el ejercicio con chips de los ya entrenados, en el orden del desplegable, y el mismo filtro por grupo muscular que Rutina → Ejercicios (`FiltroGrupos`). Progreso e Historial se cambian con pestañas como las de Rutina, que son rutas (`PestanasProgreso`); en el celular, las pestañas de una sección van en su propio renglón a todo el ancho. Progreso, Historial, Cuerpo y Rutina ya no muestran el título de la sección (queda solo para lectores de pantalla): la cabecera son las pestañas o la acción. En escritorio, las tarjetas de una misma fila de Hoy y de Ajustes terminan a la misma altura, y la guía del peso sugerido va abajo a todo el ancho. |
 | 1.4.0 | 2026-12-10 | Primera etapa de la unificación con el sistema de diseño de app-ahorro (`docs/SPEC-UNIFICACION-DISENO.md`): radios en tokens (`--radio`, `--radio-control`, `--radio-chico`, `--radio-etiqueta`, `--radio-hoja` y `--radio-pastilla`), colores de los gráficos en `--serie-carga`, `--serie-rm` y `--serie-cuerpo`, cortes de pantalla solo en 640, 880 y 1100 (lo que dependía del ancho de una tarjeta o de la hoja pasa a `@container`), `usePantallaAngosta` en lugar de `useEsEscritorio` y márgenes sueltos pasados a `gap`. En Ajustes, los botones del ciclo («Bloque nuevo» y «A adaptación») y los del respaldo («Exportar JSON» y «Restaurar JSON») quedan de a dos en una fila (`botonera--pareja`); en tarjetas angostas pierden el ícono. |
 | 1.3.1 | 2026-10-29 | El APK se firma siempre con la misma clave (secrets del repo) y el CI verifica la huella, así cada versión se instala como actualización sin desinstalar ni perder los datos. `versionName` y `versionCode` salen de `package.json`. Al pasar de un APK anterior a este hay que desinstalar una única vez: exportar el respaldo antes y restaurarlo después. |

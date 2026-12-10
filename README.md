@@ -1,10 +1,10 @@
 # Gym
 
-> **Versión** 1.5.0 · **Última actualización** 2026-12-10 · [Desarrollo, APK e historial de versiones](docs/DESARROLLO.md)
+> **Versión** 1.5.1 · **Última actualización** 2026-12-10 · [Desarrollo, APK e historial de versiones](docs/DESARROLLO.md)
 
 Libreta de gimnasio que te dice qué toca hoy, con cuánto peso arrancar cada ejercicio y cuándo descargar. La hice para volver a entrenar después de mucho tiempo con un plan que crece conmigo: dos días por semana al principio, después tres y en unos meses cuatro.
 
-Esta rama es la **app Android**: todo queda en el teléfono, anda sin señal en el gimnasio y no necesita servidor. La versión web, con backend propio, está en [`main`](https://github.com/David-Schmidt02/app-gym).
+Esta rama es la **app Android**: todo queda en el teléfono, anda sin señal en el gimnasio y no necesita servidor. La versión web, con backend propio, está en [`main`](https://github.com/David-Schmidt02/app-gym/tree/main).
 
 [![APK](https://github.com/David-Schmidt02/app-gym/actions/workflows/apk.yml/badge.svg?branch=mobile-nativo)](https://github.com/David-Schmidt02/app-gym/actions/workflows/apk.yml)
 ![Android](https://img.shields.io/badge/Android-3DDC84?logo=android&logoColor=white)
@@ -75,7 +75,7 @@ Esta rama es la **app Android**: todo queda en el teléfono, anda sin señal en 
 
 ## Dos versiones
 
-| | [`main`](https://github.com/David-Schmidt02/app-gym) | `mobile-nativo` (esta rama) |
+| | [`main`](https://github.com/David-Schmidt02/app-gym/tree/main) | `mobile-nativo` (esta rama) |
 |---|---|---|
 | Dónde corre | Navegador, instalable como app | App Android (APK) |
 | Datos | SQLite en el servidor, con cuenta | IndexedDB en el teléfono, sin cuenta |
