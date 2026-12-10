@@ -1,6 +1,6 @@
 # Gym · desarrollo (Android)
 
-> **Versión** 1.3.1 · **Última actualización** 2026-10-29
+> **Versión** 1.4.0 · **Última actualización** 2026-12-10
 
 La presentación y las capturas están en el [README](../README.md). Esta rama (`mobile-nativo`) es la app Android local-first; la versión web con backend está en [`main`](https://github.com/David-Schmidt02/app-gym/blob/main/docs/DESARROLLO.md).
 
@@ -75,6 +75,7 @@ docs/capturas/      capturas del README
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| 1.4.0 | 2026-12-10 | Primera etapa de la unificación con el sistema de diseño de app-ahorro (`docs/SPEC-UNIFICACION-DISENO.md`): radios en tokens (`--radio`, `--radio-control`, `--radio-chico`, `--radio-etiqueta`, `--radio-hoja` y `--radio-pastilla`), colores de los gráficos en `--serie-carga`, `--serie-rm` y `--serie-cuerpo`, cortes de pantalla solo en 640, 880 y 1100 (lo que dependía del ancho de una tarjeta o de la hoja pasa a `@container`), `usePantallaAngosta` en lugar de `useEsEscritorio` y márgenes sueltos pasados a `gap`. Sin cambios visibles grandes. |
 | 1.3.1 | 2026-10-29 | El APK se firma siempre con la misma clave (secrets del repo) y el CI verifica la huella, así cada versión se instala como actualización sin desinstalar ni perder los datos. `versionName` y `versionCode` salen de `package.json`. Al pasar de un APK anterior a este hay que desinstalar una única vez: exportar el respaldo antes y restaurarlo después. |
 | 1.3.0 | 2026-10-28 | Carrusel numérico sin teclado para pesos y reps (Entrenar, corrección de entrenamientos y rango e incremento de cada ejercicio): se desliza en horizontal o se tocan los valores vecinos. El buscador de ejercicios ya no abre el teclado solo en pantallas táctiles, y el editor de rutinas no se ensancha más que la pantalla al abrir «Agregar ejercicio». |
 | 1.2.1 | 2026-10-28 | Repositorio público con licencia MIT: README de presentación con capturas, este documento de desarrollo, la rama `mobile-nativo` protegida (solo PR con squash y el APK compilando en verde) y sin el CI heredado del backend, que ya no existe en esta rama. |

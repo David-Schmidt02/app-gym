@@ -16,6 +16,11 @@
   --scroll-activo: color-mix(in srgb, var(--acento) 65%, transparent);
   --sombra: 0 1px 2px rgb(29 27 25 / 6%), 0 8px 24px -12px rgb(29 27 25 / 18%);
 
+  /* Series de los gráficos: derivan de los roles, así el modo oscuro sale solo */
+  --serie-carga: var(--acento);
+  --serie-rm: var(--tinta-3);
+  --serie-cuerpo: var(--acento);
+
   --f-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
   --f-texto: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', ui-sans-serif, system-ui, sans-serif;
   --f-num: var(--f-texto);
@@ -29,7 +34,13 @@
   --espacio-6: 32px;
   --separacion-tarjetas: var(--espacio-4);
 
+  /* Radios: tarjeta, controles (botones, inputs, paneles), opciones chicas, etiquetas, hoja y pastilla */
   --radio: 14px;
+  --radio-control: 12px;
+  --radio-chico: 9px;
+  --radio-etiqueta: 6px;
+  --radio-hoja: 20px;
+  --radio-pastilla: 999px;
   --nav-alto: 68px;
   color-scheme: light;
 }
@@ -161,7 +172,7 @@ a {
   font-size: 11.5px;
   color: var(--tinta-3);
   text-decoration: none;
-  border-radius: 10px;
+  border-radius: var(--radio-control);
 }
 
 .nav__enlace.active {
@@ -247,7 +258,7 @@ a {
     margin: 0 0 16px;
     padding: 0 16px;
     border: 0;
-    border-radius: 12px;
+    border-radius: var(--radio-control);
     font-weight: 700;
   }
 
@@ -337,7 +348,7 @@ a {
   width: 40px;
   height: 40px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radio-control);
   background: transparent;
   color: var(--tinta-2);
 }
@@ -356,7 +367,7 @@ a {
   min-height: 46px;
   padding: 0 18px;
   border: 1.5px solid var(--renglon);
-  border-radius: 12px;
+  border-radius: var(--radio-control);
   background: var(--hoja);
   font-weight: 600;
 }
@@ -531,7 +542,7 @@ select {
   min-height: 46px;
   padding: 0 12px;
   border: 1.5px solid var(--renglon);
-  border-radius: 11px;
+  border-radius: var(--radio-control);
   background: var(--hoja);
   font-size: 16px;
 }
@@ -565,7 +576,7 @@ input[type='checkbox'] {
 .segmentado {
   display: flex;
   padding: 3px;
-  border-radius: 12px;
+  border-radius: var(--radio-control);
   background: var(--papel);
 }
 
@@ -578,7 +589,7 @@ input[type='checkbox'] {
   min-height: 40px;
   padding: 0 12px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--radio-chico);
   background: transparent;
   color: var(--tinta-2);
   font-weight: 600;
@@ -602,17 +613,13 @@ input[type='checkbox'] {
   white-space: nowrap;
 }
 
-.segmentado--tema {
-  margin-top: var(--espacio-1);
-}
-
 .segmentado--tema button {
   min-height: 44px;
   gap: 8px;
   padding: 0 12px;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 639px) {
   .segmentado--tema button {
     gap: 0;
     padding: 0 4px;
@@ -649,7 +656,7 @@ input[type='checkbox'] {
   min-height: 40px;
   padding: 0 14px;
   border: 1.5px solid var(--renglon);
-  border-radius: 999px;
+  border-radius: var(--radio-pastilla);
   background: var(--hoja);
   font-size: 15px;
 }
@@ -700,7 +707,7 @@ input[type='checkbox'] {
   min-height: 46px;
   padding: 0 6px 0 12px;
   border: 1.5px solid var(--renglon);
-  border-radius: 12px;
+  border-radius: var(--radio-control);
   background: var(--hoja);
   box-shadow: var(--sombra);
 }
@@ -750,7 +757,7 @@ input[type='checkbox'] {
   grid-template-columns: 1fr;
 }
 
-@media (min-width: 640px) {
+@container (min-width: 460px) {
   .campos-en-fila--responsivo {
     grid-template-columns: 1fr 2fr;
   }
@@ -783,7 +790,7 @@ input[type='checkbox'] {
   min-height: 46px;
   padding: 0 12px;
   border: 1.5px solid var(--renglon);
-  border-radius: 11px;
+  border-radius: var(--radio-control);
   background: var(--hoja);
   text-align: left;
 }
@@ -840,7 +847,7 @@ input[type='checkbox'] {
 .desplegable__panel {
   padding: var(--espacio-2);
   border: 1.5px solid var(--renglon);
-  border-radius: 12px;
+  border-radius: var(--radio-control);
   background: var(--hoja);
   box-shadow: var(--sombra);
   animation: desplegar 0.14s ease-out;
@@ -865,7 +872,7 @@ input[type='checkbox'] {
   gap: var(--espacio-2);
   padding: 0 4px 0 10px;
   border: 1.5px solid var(--renglon);
-  border-radius: 9px;
+  border-radius: var(--radio-chico);
   background: var(--papel);
 }
 
@@ -896,6 +903,7 @@ input[type='checkbox'] {
 .lista-opciones {
   display: flex;
   flex-direction: column;
+  gap: var(--espacio-2);
   max-height: 264px;
   overflow-y: auto;
 }
@@ -906,7 +914,6 @@ input[type='checkbox'] {
 }
 
 .lista-opciones__grupo + .lista-opciones__grupo {
-  margin-top: var(--espacio-2);
   padding-top: var(--espacio-2);
   border-top: 1px solid var(--renglon);
 }
@@ -923,7 +930,7 @@ input[type='checkbox'] {
   min-height: 40px;
   padding: 4px 10px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--radio-chico);
   background: transparent;
   text-align: left;
 }
@@ -991,7 +998,7 @@ input[type='checkbox'] {
   place-items: center;
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--radio-chico);
   background: color-mix(in srgb, var(--acento-suave) 60%, var(--hoja));
   color: var(--tinta-2);
 }
@@ -999,13 +1006,13 @@ input[type='checkbox'] {
 .insignia-musculo--mediana {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: var(--radio-control);
 }
 
 .insignia-musculo--grande {
   width: 42px;
   height: 42px;
-  border-radius: 12px;
+  border-radius: var(--radio-control);
 }
 
 .tarjeta__titulo--icono,
@@ -1031,7 +1038,7 @@ input[type='checkbox'] {
   margin: auto 0 0;
   padding: 0;
   border: 0;
-  border-radius: 20px 20px 0 0;
+  border-radius: var(--radio-hoja) var(--radio-hoja) 0 0;
   background: var(--hoja);
   color: var(--tinta);
   box-shadow: 0 -10px 40px -10px rgb(0 0 0 / 30%);
@@ -1046,6 +1053,7 @@ input[type='checkbox'] {
 }
 
 .hoja__cuerpo {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -1075,11 +1083,11 @@ input[type='checkbox'] {
   .hoja {
     max-width: 500px;
     margin: auto;
-    border-radius: 18px;
+    border-radius: var(--radio-hoja);
   }
 }
 
-@media (min-width: 900px) {
+@media (min-width: 880px) {
   .hoja.hoja--ancha {
     max-width: 920px;
   }
@@ -1126,7 +1134,7 @@ input[type='checkbox'] {
 }
 
 .grafico-lineas--cargando {
-  border-radius: 10px;
+  border-radius: var(--radio-control);
   background: var(--papel);
 }
 
@@ -1138,7 +1146,7 @@ input[type='checkbox'] {
 
 .grafico-lineas svg:focus-visible {
   outline-offset: 4px;
-  border-radius: 6px;
+  border-radius: var(--radio-etiqueta);
 }
 
 .eje-guia {
@@ -1188,14 +1196,16 @@ input[type='checkbox'] {
   width: 180px;
   padding: 10px 12px;
   border: 1px solid var(--renglon);
-  border-radius: 10px;
+  border-radius: var(--radio-control);
   background: var(--hoja);
   box-shadow: var(--sombra);
   pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-1);
 }
 
 .tooltip__titulo {
-  margin-bottom: 4px;
   font-size: 13px;
   color: var(--tinta-2);
 }
@@ -1226,9 +1236,14 @@ input[type='checkbox'] {
   cursor: pointer;
 }
 
+.tabla-datos[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+}
+
 .tabla-datos table {
   width: 100%;
-  margin-top: 10px;
   border-collapse: collapse;
   font-size: 14px;
 }
@@ -1345,7 +1360,7 @@ input[type='checkbox'] {
 
 .aviso {
   padding: 10px 18px;
-  border-radius: 999px;
+  border-radius: var(--radio-pastilla);
   background: var(--tinta);
   color: var(--papel);
   font-weight: 600;
@@ -1377,7 +1392,7 @@ input[type='checkbox'] {
   max-width: 400px;
   padding: 32px 24px;
   background: var(--hoja);
-  border-radius: 20px;
+  border-radius: var(--radio-hoja);
   box-shadow: var(--sombra);
 }
 
@@ -1452,7 +1467,7 @@ input[type='checkbox'] {
   display: inline-flex;
   align-items: center;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--radio-pastilla);
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
@@ -1565,7 +1580,7 @@ a.chip {
   display: grid;
   place-items: center;
   height: 34px;
-  border-radius: 8px;
+  border-radius: var(--radio-chico);
   background: var(--papel);
   font-size: 13px;
   font-weight: 600;
@@ -1632,7 +1647,7 @@ a.chip {
 
 .ejercicio__notas {
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: var(--radio-control);
   background: var(--papel);
   font-size: 14px;
   color: var(--tinta-2);
@@ -1644,7 +1659,7 @@ a.chip {
   flex-direction: column;
   gap: 2px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--radio-control);
   background: color-mix(in srgb, var(--tono) 10%, var(--hoja));
 }
 
@@ -1717,7 +1732,7 @@ a.chip {
   min-height: 50px;
   padding: 0 4px;
   border: 1.5px solid var(--renglon);
-  border-radius: 11px;
+  border-radius: var(--radio-control);
   background: var(--hoja);
   cursor: ew-resize;
   touch-action: pan-y;
@@ -1811,7 +1826,7 @@ a.chip {
   width: 48px;
   height: 48px;
   border: 2px solid var(--renglon);
-  border-radius: 12px;
+  border-radius: var(--radio-control);
   background: var(--hoja);
   color: var(--tinta-3);
   transition: background 0.15s, border-color 0.15s, color 0.15s;
@@ -1845,12 +1860,11 @@ a.chip {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 6px;
-  margin-top: 4px;
 }
 
 .series-hechas span {
   padding: 2px 8px;
-  border-radius: 7px;
+  border-radius: var(--radio-etiqueta);
   background: var(--papel);
   font-size: 14px;
 }
@@ -1872,7 +1886,7 @@ a.chip {
   max-width: 560px;
   margin: 0 auto;
   padding: 8px 8px 8px 16px;
-  border-radius: 16px;
+  border-radius: var(--radio);
   background: var(--tinta);
   color: var(--papel);
   box-shadow: 0 12px 30px -10px rgb(0 0 0 / 50%);
@@ -1978,12 +1992,16 @@ a.chip {
   color: var(--tinta-2);
 }
 
-.serie--peso {
-  color: var(--acento);
+.serie--carga {
+  color: var(--serie-carga);
 }
 
 .serie--rm {
-  color: var(--tinta-3);
+  color: var(--serie-rm);
+}
+
+.serie--cuerpo {
+  color: var(--serie-cuerpo);
 }
 
 .serie--rm polyline {
@@ -2004,7 +2022,6 @@ a.chip {
 }
 
 .tooltip__nota {
-  margin-top: 4px;
   font-size: 13px;
   color: var(--tinta-2);
 }
@@ -2021,16 +2038,26 @@ a.chip {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 4px;
   font-size: 15px;
   font-weight: 700;
+}
+
+.rutina-dias__columna,
+.rutina-plan__textos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-1);
+}
+
+/* Un legend no participa del gap de su fieldset */
+.editor-dia > legend.rutina-dias__nombre {
+  margin-bottom: var(--espacio-1);
 }
 
 .rutina-meta {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-top: 4px;
   font-size: 13.5px;
 }
 
@@ -2038,7 +2065,7 @@ a.chip {
   display: inline-flex;
   align-items: center;
   padding: 2px 7px;
-  border-radius: 6px;
+  border-radius: var(--radio-etiqueta);
   background: var(--acento-suave);
   color: var(--acento);
   font-size: 12px;
@@ -2056,7 +2083,7 @@ a.chip {
   min-height: 32px;
   padding: 0 4px;
   border: 1.5px solid var(--renglon);
-  border-radius: 8px;
+  border-radius: var(--radio-chico);
   background: var(--hoja);
   font-size: 12.5px;
   font-weight: 600;
@@ -2096,7 +2123,7 @@ a.chip {
   margin: 0;
   padding: var(--espacio-3);
   border: 1.5px solid var(--renglon);
-  border-radius: 14px;
+  border-radius: var(--radio);
 }
 
 .editor-dia__cabecera {
@@ -2154,7 +2181,7 @@ a.chip {
   display: inline-flex;
   align-items: center;
   border: 1.5px solid var(--renglon);
-  border-radius: 10px;
+  border-radius: var(--radio-control);
 }
 
 .paso button {
@@ -2262,7 +2289,7 @@ details.tarjeta > summary {
 .progreso-pista {
   height: 8px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--radio-pastilla);
   background: var(--papel);
 }
 
@@ -2342,7 +2369,7 @@ details.tarjeta > summary {
   min-height: 38px;
   padding: 6px 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radio-control);
   background: transparent;
   font-size: 14.5px;
   text-align: left;
@@ -2415,7 +2442,7 @@ details.tarjeta > summary {
 .renglon.es-seleccionado {
   margin-inline: -12px;
   padding-inline: 12px;
-  border-radius: 10px;
+  border-radius: var(--radio-control);
   background: var(--acento-suave);
 }
 
@@ -2439,9 +2466,9 @@ details.tarjeta > summary {
 .sesion-ejercicio {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--espacio-2);
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: var(--radio-control);
   background: var(--papel);
 }
 
@@ -2456,7 +2483,7 @@ details.tarjeta > summary {
   gap: var(--espacio-3);
 }
 
-@media (min-width: 820px) {
+@container (min-width: 600px) {
   .editor-dias-grilla {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
@@ -2569,7 +2596,7 @@ details.tarjeta > summary {
   min-height: 58px;
   padding: 6px 4px 7px;
   border: 1px solid var(--renglon);
-  border-radius: 10px;
+  border-radius: var(--radio-control);
   background: transparent;
   font-variant-numeric: tabular-nums;
   transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
@@ -2654,7 +2681,7 @@ details.tarjeta > summary {
   overflow: hidden;
   padding: 2px 6px;
   border-left: 3px solid var(--color-etiqueta);
-  border-radius: 5px;
+  border-radius: var(--radio-etiqueta);
   background: color-mix(in srgb, var(--color-etiqueta) 14%, var(--hoja));
   font-size: 12px;
   font-weight: 600;
@@ -2717,7 +2744,7 @@ details.tarjeta > summary {
   gap: var(--espacio-2);
   padding: 12px 14px;
   border: 1px solid var(--renglon);
-  border-radius: 12px;
+  border-radius: var(--radio-control);
   background: var(--papel);
 }
 

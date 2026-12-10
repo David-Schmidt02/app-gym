@@ -160,7 +160,7 @@ function RespaldoYPerfil() {
         Tus rutinas, entrenamientos y medidas se guardan de forma 100 % autónoma en este dispositivo. Podés exportar o restaurar una copia en cualquier momento.
       </p>
 
-      <form onSubmit={guardarPerfil} className="campo" style={{ marginTop: 'var(--espacio-2)' }}>
+      <form onSubmit={guardarPerfil} className="campo">
         <span>Tu nombre</span>
         <div style={{ display: 'flex', gap: 'var(--espacio-2)' }}>
           <input
@@ -176,7 +176,7 @@ function RespaldoYPerfil() {
         </div>
       </form>
 
-      <div className="botonera" style={{ marginTop: 'var(--espacio-3)' }}>
+      <div className="botonera">
         <button type="button" className="boton boton--primario" onClick={handleExportar} disabled={trabajando}>
           <Icono nombre="descargar" tamano={18} />
           Exportar respaldo JSON

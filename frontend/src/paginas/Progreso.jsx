@@ -5,13 +5,13 @@ import Icono from '../componentes/Icono';
 import IconoMusculo from '../componentes/IconoMusculo';
 import Lineas from '../componentes/Lineas';
 import { SelectorEjercicio } from '../componentes/Selectores';
-import { useEsEscritorio } from '../estado/useAncho';
+import { usePantallaAngosta } from '../estado/usePantallaAngosta';
 import { useApi } from '../estado/useApi';
 import { fechaConDia, fechaCorta, GRUPOS, kg, nombreGrupo, rangoReps } from '../lib/formato';
 
 const CLAVE = 'gym.progreso';
 const SERIES = [
-  { clave: 'peso_kg', nombre: 'Peso de trabajo', clase: 'serie--peso' },
+  { clave: 'peso_kg', nombre: 'Peso de trabajo', clase: 'serie--carga' },
   { clave: 'uno_rm', nombre: '1RM estimado', clase: 'serie--rm' },
 ];
 
@@ -217,7 +217,7 @@ export default function Progreso() {
   const ejercicios = useApi('/ejercicios');
   const ultima = useApi('/sesiones?limite=1');
   const [elegido, setElegido] = useState(leerElegido);
-  const esEscritorio = useEsEscritorio();
+  const esEscritorio = !usePantallaAngosta(1100);
 
   const porDefecto = ultima.datos?.[0]?.series[0]?.ejercicio_id ?? ejercicios.datos?.[0]?.id;
   const actual = ejercicios.datos?.some((e) => e.id === elegido) ? elegido : porDefecto;
