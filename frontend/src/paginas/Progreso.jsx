@@ -7,6 +7,7 @@ import Lineas from '../componentes/Lineas';
 import { SelectorEjercicio } from '../componentes/Selectores';
 import { usePantallaAngosta } from '../estado/usePantallaAngosta';
 import { useApi } from '../estado/useApi';
+import { EQUIPOS, pasoDe } from '../local/equipos';
 import { fechaConDia, fechaCorta, GRUPOS, kg, nombreGrupo, rangoReps } from '../lib/formato';
 
 const CLAVE = 'gym.progreso';
@@ -103,7 +104,7 @@ function Grafico({ ejercicioId, esEscritorio }) {
               </div>
             </div>
             <span className="tenue cifra">
-              {rangoReps(datos.ejercicio.reps_min, datos.ejercicio.reps_max)} reps · +{kg(datos.ejercicio.incremento_kg)} kg
+              {EQUIPOS[datos.ejercicio.equipo]?.nombre} · {rangoReps(datos.ejercicio.reps_min, datos.ejercicio.reps_max)} reps · +{kg(pasoDe(datos.ejercicio))} kg
             </span>
           </div>
         </header>

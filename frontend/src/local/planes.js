@@ -24,7 +24,7 @@ export function hidratarPlan(plan, mapaEjercicios) {
           tipo: 'compuesto',
           reps_min: 8,
           reps_max: 12,
-          incremento_kg: 2.5,
+          equipo: 'barra',
           archivado: false,
         },
       })),

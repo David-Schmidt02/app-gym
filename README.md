@@ -1,6 +1,6 @@
 # Gym
 
-> **Versión** 1.4.0 · **Última actualización** 2026-12-10 · [Desarrollo, APK e historial de versiones](docs/DESARROLLO.md)
+> **Versión** 1.5.0 · **Última actualización** 2026-12-10 · [Desarrollo, APK e historial de versiones](docs/DESARROLLO.md)
 
 Libreta de gimnasio que te dice qué toca hoy, con cuánto peso arrancar cada ejercicio y cuándo descargar. La hice para volver a entrenar después de mucho tiempo con un plan que crece conmigo: dos días por semana al principio, después tres y en unos meses cuatro.
 
@@ -61,7 +61,7 @@ Esta rama es la **app Android**: todo queda en el teléfono, anda sin señal en 
 
 ## Cómo decide el peso
 
-- **Doble progresión.** Cada ejercicio tiene un rango de reps (6–10 en los compuestos, 10–15 en los aislados). Mientras no llegues al tope en todas las series, mismo peso y una rep más; cuando llegás, sube el incremento del ejercicio (2,5 kg en torso, 5 kg en pierna) y volvés al piso del rango. Si dos sesiones seguidas con el mismo peso salen peor, baja un 10 % para volver a construir.
+- **Doble progresión.** Cada ejercicio tiene un rango de reps (6–10 en los compuestos, 10–15 en los aislados). Mientras no llegues al tope en todas las series, mismo peso y una rep más; cuando llegás, sube un paso según con qué se hace (5 kg en barra, polea y máquina; 2,5 kg en mancuerna) y volvés al piso del rango. Si dos sesiones seguidas con el mismo peso salen peor, baja un 10 % para volver a construir.
 - **Ciclo con descarga.** Una semana de adaptación y después bloques de cinco: cuatro de progresión y una de descarga, con la mitad de las series y 15 % menos de peso. Las descargas no cuentan para la progresión.
 - **Por ejercicio, no por rutina.** Al pasar de 2 a 3 o 4 días, cada ejercicio sigue desde donde quedó.
 

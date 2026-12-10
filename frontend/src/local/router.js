@@ -18,6 +18,7 @@ import {
   planActivo,
   reemplazarPlan,
 } from './planes';
+import { migrarEquipos } from './equipos';
 import { sembrarSiVacio } from './semillas';
 import {
   crearSesion,
@@ -42,6 +43,7 @@ async function asegurarSemillas() {
   if (sembradoIniciado) return;
   sembradoIniciado = true;
   await sembrarSiVacio();
+  await migrarEquipos();
 }
 
 /**
@@ -83,6 +85,7 @@ export async function despacharApi(ruta, { method = 'GET', body } = {}) {
     }
     if (method === 'POST' && id === 'importar') {
       await importarBase(body);
+      await migrarEquipos();
       return { ok: true };
     }
   }

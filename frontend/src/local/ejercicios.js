@@ -1,4 +1,5 @@
 import { agregar, borrar, guardar, leer, listar } from './db';
+import { EQUIPOS } from './equipos';
 
 const ORDEN_GRUPOS = {
   pecho: 0,
@@ -15,6 +16,10 @@ const ORDEN_GRUPOS = {
 export function unoRm(peso, reps) {
   if (!reps) return peso;
   return Math.round(peso * (1 + reps / 30) * 10) / 10;
+}
+
+function validarEquipo(equipo) {
+  if (!EQUIPOS[equipo]) throw new Error('Elegí con qué se hace: barra, mancuerna, polea o máquina');
 }
 
 export async function listarEjercicios() {
@@ -45,6 +50,7 @@ export async function crearEjercicio(datos) {
   if (datos.reps_min > datos.reps_max) {
     throw new Error('El mínimo de repeticiones no puede superar al máximo');
   }
+  validarEquipo(datos.equipo);
 
   const nuevo = {
     nombre,
@@ -52,7 +58,7 @@ export async function crearEjercicio(datos) {
     tipo: datos.tipo,
     reps_min: Number(datos.reps_min),
     reps_max: Number(datos.reps_max),
-    incremento_kg: Number(datos.incremento_kg),
+    equipo: datos.equipo,
     notas: (datos.notas || '').trim() || null,
     archivado: false,
   };
@@ -78,7 +84,10 @@ export async function actualizarEjercicio(id, datos) {
   if (datos.tipo !== undefined) ej.tipo = datos.tipo;
   if (datos.reps_min !== undefined) ej.reps_min = Number(datos.reps_min);
   if (datos.reps_max !== undefined) ej.reps_max = Number(datos.reps_max);
-  if (datos.incremento_kg !== undefined) ej.incremento_kg = Number(datos.incremento_kg);
+  if (datos.equipo !== undefined) {
+    validarEquipo(datos.equipo);
+    ej.equipo = datos.equipo;
+  }
   if (datos.notas !== undefined) ej.notas = (datos.notas || '').trim() || null;
   if (datos.archivado !== undefined) ej.archivado = Boolean(datos.archivado);
 

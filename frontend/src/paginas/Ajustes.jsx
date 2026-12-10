@@ -77,7 +77,7 @@ function GuiaProgresion() {
           <span className="renglon__texto">
             <span className="renglon__titulo">Doble progresión</span>
             <span className="renglon__detalle">
-              Mantenés el peso hasta alcanzar el tope de reps en todas las series; recién ahí subís el incremento del ejercicio y volvés al piso del rango.
+              Mantenés el peso hasta alcanzar el tope de reps en todas las series; recién ahí subís un paso del equipo (5 kg; 2,5 en mancuerna) y volvés al piso del rango.
             </span>
           </span>
         </li>
