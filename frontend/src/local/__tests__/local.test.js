@@ -81,6 +81,15 @@ describe('Local-First Engine Tests', () => {
       expect((await leer('ejercicios', dominadas)).archivado).toBe(false);
     });
 
+    it('lista solo los ejercicios entrenados, en el mismo orden que todos', async () => {
+      await sembrarSiVacio();
+      const todos = await listarEjercicios();
+      const [a, b] = [todos[7], todos[2]];
+      await crearSesion({ fecha: hoy(), series: [{ ejercicio_id: a.id, peso_kg: 20, reps: 10 }, { ejercicio_id: b.id, peso_kg: 10, reps: 12 }] });
+      const hechos = await listarEjercicios({ soloRealizados: true });
+      expect(hechos.map((e) => e.id)).toEqual([b.id, a.id]);
+    });
+
     it('rechaza un equipo que no existe', async () => {
       await expect(
         crearEjercicio({ nombre: 'Press', grupo: 'pecho', tipo: 'compuesto', reps_min: 6, reps_max: 10, equipo: 'kettlebell' }),

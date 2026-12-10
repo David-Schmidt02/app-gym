@@ -142,7 +142,7 @@ export async function despacharApi(ruta, { method = 'GET', body } = {}) {
   // Ejercicios
   if (recurso === 'ejercicios') {
     if (method === 'GET' && !id) {
-      return await listarEjercicios();
+      return await listarEjercicios({ soloRealizados: query.get('realizados') === '1' });
     }
     if (method === 'POST' && !id) {
       return await crearEjercicio(body);

@@ -22,8 +22,13 @@ function validarEquipo(equipo) {
   if (!EQUIPOS[equipo]) throw new Error('Elegí con qué se hace: barra, mancuerna, polea o máquina');
 }
 
-export async function listarEjercicios() {
-  const todos = await listar('ejercicios');
+/** Todos los ejercicios ordenados por grupo y nombre; con `soloRealizados`, solo los que tienen alguna serie guardada. */
+export async function listarEjercicios({ soloRealizados = false } = {}) {
+  let todos = await listar('ejercicios');
+  if (soloRealizados) {
+    const hechos = new Set((await listar('sesiones')).flatMap((s) => (s.series || []).map((x) => x.ejercicio_id)));
+    todos = todos.filter((e) => hechos.has(e.id));
+  }
   return todos.sort((a, b) => {
     const ga = ORDEN_GRUPOS[a.grupo] ?? 99;
     const gb = ORDEN_GRUPOS[b.grupo] ?? 99;

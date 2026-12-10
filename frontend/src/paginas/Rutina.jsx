@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Estado from '../componentes/Estado';
+import FiltroGrupos from '../componentes/FiltroGrupos';
 import Carrusel from '../componentes/Carrusel';
 import Hoja from '../componentes/Hoja';
 import Icono from '../componentes/Icono';
@@ -554,23 +555,7 @@ function Ejercicios({ ejercicios }) {
             </button>
           )}
         </div>
-        <div className="chips chips--desplazable" role="group" aria-label="Filtrar por grupo muscular">
-          <button type="button" className="chip chip--chico" aria-pressed={grupoFiltro === ''} onClick={() => setGrupoFiltro('')}>
-            Todos
-          </button>
-          {GRUPOS.map((g) => (
-            <button
-              key={g.valor}
-              type="button"
-              className="chip chip--chico"
-              aria-pressed={grupoFiltro === g.valor}
-              onClick={() => setGrupoFiltro(grupoFiltro === g.valor ? '' : g.valor)}
-            >
-              <IconoMusculo grupo={g.valor} tamano={16} />
-              {g.nombre}
-            </button>
-          ))}
-        </div>
+        <FiltroGrupos valor={grupoFiltro} onCambio={setGrupoFiltro} />
       </div>
 
       {activos.length === 0 ? (
