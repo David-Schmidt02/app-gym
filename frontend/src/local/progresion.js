@@ -14,8 +14,18 @@ export const Accion = {
   DESCARGA: 'descarga',
 };
 
-export function redondear(peso, paso = 0.5) {
-  return Math.floor(peso / paso + 1e-9) * paso;
+import { EQUIPOS, pasoDe } from './equipos';
+
+/** Al valor más cercano que se puede cargar con el equipo. */
+export function redondear(peso, paso) {
+  return Math.round(peso / paso) * paso;
+}
+
+/** Baja a un porcentaje del peso: como mínimo al valor cargable de abajo, sin llegar a cero. */
+export function bajar(peso, factor, paso) {
+  const escalonDeAbajo = (Math.ceil(peso / paso - 1e-9) - 1) * paso;
+  const candidato = Math.min(redondear(peso * factor, paso), escalonDeAbajo);
+  return Math.max(candidato, Math.min(peso, paso));
 }
 
 export function pesoDeTrabajo(series) {
@@ -62,11 +72,12 @@ export function sugerir(ejercicio, series, semana, historial) {
 
   const peso = pesoDeTrabajo(historial[0]);
   const reps = repsAlPeso(historial[0], peso);
+  const paso = pasoDe(ejercicio);
 
   if (semana === 'descarga') {
     return {
       accion: Accion.DESCARGA,
-      peso_kg: redondear(peso * DESCARGA_PESO),
+      peso_kg: bajar(peso, DESCARGA_PESO, paso),
       series: Math.max(1, Math.ceil(series / 2)),
       reps_min: ejercicio.reps_min,
       reps_max: ejercicio.reps_max,
@@ -75,19 +86,19 @@ export function sugerir(ejercicio, series, semana, historial) {
   }
 
   if (reps.length >= series && Math.min(...reps) >= ejercicio.reps_max) {
-    const nuevo = peso + ejercicio.incremento_kg;
+    const salto = EQUIPOS[ejercicio.equipo]?.salto;
     return {
       accion: Accion.SUBIR,
-      peso_kg: nuevo,
+      peso_kg: peso + paso,
       ...base,
-      motivo: `La vez pasada llegaste a ${ejercicio.reps_max} en todas las series: subí ${formatearKg(ejercicio.incremento_kg)} kg y volvé a buscar ${ejercicio.reps_min}.`,
+      motivo: `La vez pasada llegaste a ${ejercicio.reps_max} en todas las series: subí ${formatearKg(paso)} kg${salto ? ` (${salto})` : ''} y volvé a buscar ${ejercicio.reps_min}.`,
     };
   }
 
   if (estancado(historial, peso)) {
     return {
       accion: Accion.BAJAR,
-      peso_kg: redondear(peso * ESTANCADO_PESO),
+      peso_kg: bajar(peso, ESTANCADO_PESO, paso),
       ...base,
       motivo: 'Dos sesiones seguidas rindiendo menos que antes con este peso: bajá un 10 % y volvé a construir.',
     };

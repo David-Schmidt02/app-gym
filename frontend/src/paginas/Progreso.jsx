@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Estado from '../componentes/Estado';
+import FiltroGrupos from '../componentes/FiltroGrupos';
 import Icono from '../componentes/Icono';
 import IconoMusculo from '../componentes/IconoMusculo';
 import Lineas from '../componentes/Lineas';
-import { SelectorEjercicio } from '../componentes/Selectores';
+import PestanasProgreso from '../componentes/PestanasProgreso';
 import { usePantallaAngosta } from '../estado/usePantallaAngosta';
 import { useApi } from '../estado/useApi';
+import { EQUIPOS, pasoDe } from '../local/equipos';
 import { fechaConDia, fechaCorta, GRUPOS, kg, nombreGrupo, rangoReps } from '../lib/formato';
 
 const CLAVE = 'gym.progreso';
@@ -23,64 +25,23 @@ function leerElegido() {
   }
 }
 
-function SelectorLateral({ ejercicios, actual, onElegir }) {
-  const [busqueda, setBusqueda] = useState('');
-  const termino = busqueda.trim().toLowerCase();
-  const filtrados = ejercicios.filter((e) => !termino || e.nombre.toLowerCase().includes(termino) || nombreGrupo(e.grupo).toLowerCase().includes(termino));
+/** Chips de los ejercicios ya entrenados, en el orden del desplegable, con el filtro por grupo de Rutina → Ejercicios. */
+function SelectorRealizados({ ejercicios, actual, onElegir }) {
+  const [grupo, setGrupo] = useState('');
+  const grupos = GRUPOS.filter((g) => ejercicios.some((e) => e.grupo === g.valor));
+  const visibles = ejercicios.filter((e) => !grupo || e.grupo === grupo);
 
   return (
-    <aside className="lateral pila">
-      <div className="buscador">
-        <Icono nombre="buscar" tamano={18} className="buscador__icono" />
-        <input
-          type="search"
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-          placeholder="Buscar ejercicio…"
-          aria-label="Buscar ejercicio"
-        />
-        {busqueda && (
-          <button type="button" className="boton-icono buscador__limpiar" onClick={() => setBusqueda('')} aria-label="Limpiar búsqueda">
-            <Icono nombre="cerrar" tamano={16} />
+    <div className="selector-realizados">
+      {grupos.length > 1 && <FiltroGrupos valor={grupo} onCambio={setGrupo} grupos={grupos} />}
+      <div className="chips chips--desplazable" role="group" aria-label="Ejercicio">
+        {visibles.map((e) => (
+          <button key={e.id} type="button" className="chip chip--chico" aria-pressed={e.id === actual} onClick={() => onElegir(e.id)}>
+            {e.nombre}
           </button>
-        )}
+        ))}
       </div>
-      <section className="tarjeta tarjeta--llena selector-lateral-tarjeta">
-        {filtrados.length === 0 ? (
-          <p className="tenue">Ningún ejercicio coincide con «{busqueda.trim()}».</p>
-        ) : (
-          <div className="desplazable selector-lateral">
-            {GRUPOS.map((g) => {
-              const delGrupo = filtrados.filter((e) => e.grupo === g.valor);
-              if (!delGrupo.length) return null;
-              return (
-                <div key={g.valor} className="selector-lateral__grupo">
-                  <p className="rotulo">
-                    <IconoMusculo grupo={g.valor} tamano={17} />
-                    {g.nombre}
-                  </p>
-                  <ul className="selector-lateral__lista">
-                    {delGrupo.map((e) => (
-                      <li key={e.id}>
-                        <button
-                          type="button"
-                          className={`selector-lateral__item${e.archivado ? ' es-archivada' : ''}`}
-                          aria-current={e.id === actual ? 'true' : undefined}
-                          onClick={() => onElegir(e.id)}
-                        >
-                          <span className="selector-lateral__nombre">{e.nombre}</span>
-                          <span className="tenue cifra">{rangoReps(e.reps_min, e.reps_max)}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-    </aside>
+    </div>
   );
 }
 
@@ -103,7 +64,7 @@ function Grafico({ ejercicioId, esEscritorio }) {
               </div>
             </div>
             <span className="tenue cifra">
-              {rangoReps(datos.ejercicio.reps_min, datos.ejercicio.reps_max)} reps · +{kg(datos.ejercicio.incremento_kg)} kg
+              {EQUIPOS[datos.ejercicio.equipo]?.nombre} · {rangoReps(datos.ejercicio.reps_min, datos.ejercicio.reps_max)} reps · +{kg(pasoDe(datos.ejercicio))} kg
             </span>
           </div>
         </header>
@@ -214,7 +175,7 @@ function Grafico({ ejercicioId, esEscritorio }) {
 }
 
 export default function Progreso() {
-  const ejercicios = useApi('/ejercicios');
+  const ejercicios = useApi('/ejercicios?realizados=1');
   const ultima = useApi('/sesiones?limite=1');
   const [elegido, setElegido] = useState(leerElegido);
   const esEscritorio = !usePantallaAngosta(1100);
@@ -234,25 +195,29 @@ export default function Progreso() {
   return (
     <>
       <header className="cabecera">
-        <h1 className="cabecera__titulo">Progreso</h1>
-        <Link to="/historial" className="boton boton--chico">
-          <Icono nombre="historial" tamano={16} />
-          Historial
-        </Link>
+        <h1 className="visualmente-oculto">Progreso</h1>
+        <PestanasProgreso />
       </header>
       <Estado datos={ejercicios.datos} error={ejercicios.error} reintentar={ejercicios.reintentar}>
-        {ejercicios.datos && (
+        {ejercicios.datos?.length === 0 && (
+          <div className="tarjeta vacio">
+            <p>Todavía no hay entrenamientos guardados: los ejercicios que hagas van a aparecer acá.</p>
+            <Link to="/entrenar" className="boton boton--principal">
+              Empezar el primero
+            </Link>
+          </div>
+        )}
+        {ejercicios.datos?.length > 0 && (
           <div className="dos-columnas dos-columnas--invertida pantalla">
-            <SelectorLateral ejercicios={ejercicios.datos} actual={actual} onElegir={elegir} />
+            {esEscritorio && (
+              <aside className="lateral pila">
+                <section className="tarjeta">
+                  <SelectorRealizados ejercicios={ejercicios.datos} actual={actual} onElegir={elegir} />
+                </section>
+              </aside>
+            )}
             <div className="pila">
-              <SelectorEjercicio
-                etiqueta="Ejercicio"
-                ejercicios={ejercicios.datos}
-                valor={actual}
-                onElegir={elegir}
-                incluirArchivados
-                className="solo-compacto"
-              />
+              {!esEscritorio && <SelectorRealizados ejercicios={ejercicios.datos} actual={actual} onElegir={elegir} />}
               {actual && <Grafico ejercicioId={actual} esEscritorio={esEscritorio} />}
             </div>
           </div>

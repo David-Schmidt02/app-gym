@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { moverDiaAgenda, restaurarSemanaAgenda, semanaActual } from '../agenda';
 import { describir, estadoCiclo, fijarCiclo } from '../ciclo';
-import { exportarBase, importarBase, limpiar, listar } from '../db';
+import { agregar, exportarBase, importarBase, leer, limpiar, listar } from '../db';
+import { inferirEquipo, migrarEquipos } from '../equipos';
 import {
   actualizarEjercicio,
   crearEjercicio,
@@ -16,8 +17,9 @@ import {
 import { hoy, lunes, sumarDias } from '../fechas';
 import { crearMedicion, eliminarMedicion, listarMediciones } from '../mediciones';
 import { listarPlanes, planActivo } from '../planes';
-import { Accion, redondear, sugerir } from '../progresion';
-import { sembrarSiVacio } from '../semillas';
+import { despacharApi } from '../router';
+import { Accion, bajar, redondear, sugerir } from '../progresion';
+import { EJERCICIOS_SEMILLA, sembrarSiVacio } from '../semillas';
 import { crearSesion, eliminarSesion, listarSesiones, sesionesDeLaSemana } from '../sesiones';
 
 describe('Local-First Engine Tests', () => {
@@ -41,6 +43,58 @@ describe('Local-First Engine Tests', () => {
       expect(ciclo.semana).toBe(0);
       expect(ciclo.tipo).toBe('adaptacion');
     });
+
+    it('siembra cada ejercicio con su equipo y archiva los de peso corporal', async () => {
+      await sembrarSiVacio();
+      const ejercicios = await listarEjercicios();
+      expect(ejercicios.every((e) => e.equipo && e.incremento_kg === undefined)).toBe(true);
+      expect(ejercicios.filter((e) => e.archivado).map((e) => e.nombre).sort()).toEqual(
+        ['Dominadas', 'Elevación de piernas colgado', 'Fondos en paralelas', 'Fondos entre bancos', 'Rueda abdominal'],
+      );
+    });
+  });
+
+  describe('Equipo de cada ejercicio', () => {
+    it('infiere por el nombre el mismo equipo que traen las semillas', () => {
+      for (const lista of Object.values(EJERCICIOS_SEMILLA)) {
+        for (const [nombre, , , , equipo] of lista) {
+          expect([nombre, inferirEquipo(nombre)]).toEqual([nombre, equipo]);
+        }
+      }
+      expect(inferirEquipo('Remo al pecho')).toBe('maquina');
+      expect(inferirEquipo('Algo raro', 1)).toBe('mancuerna');
+      expect(inferirEquipo('Algo raro', 2.5)).toBe('barra');
+    });
+
+    it('migra los ejercicios con incremento a equipo, una sola vez', async () => {
+      const id = await agregar('ejercicios', { nombre: 'Curl martillo', grupo: 'biceps', tipo: 'aislado', reps_min: 10, reps_max: 12, incremento_kg: 1, archivado: false });
+      const dominadas = await agregar('ejercicios', { nombre: 'Dominadas', grupo: 'espalda', tipo: 'compuesto', reps_min: 5, reps_max: 10, incremento_kg: 2.5, archivado: false });
+
+      await migrarEquipos();
+      const curl = await leer('ejercicios', id);
+      expect(curl.equipo).toBe('mancuerna');
+      expect('incremento_kg' in curl).toBe(false);
+      expect((await leer('ejercicios', dominadas)).archivado).toBe(true);
+
+      await actualizarEjercicio(dominadas, { archivado: false });
+      await migrarEquipos();
+      expect((await leer('ejercicios', dominadas)).archivado).toBe(false);
+    });
+
+    it('lista solo los ejercicios entrenados, en el mismo orden que todos', async () => {
+      await sembrarSiVacio();
+      const todos = await listarEjercicios();
+      const [a, b] = [todos[7], todos[2]];
+      await crearSesion({ fecha: hoy(), series: [{ ejercicio_id: a.id, peso_kg: 20, reps: 10 }, { ejercicio_id: b.id, peso_kg: 10, reps: 12 }] });
+      const hechos = await listarEjercicios({ soloRealizados: true });
+      expect(hechos.map((e) => e.id)).toEqual([b.id, a.id]);
+    });
+
+    it('rechaza un equipo que no existe', async () => {
+      await expect(
+        crearEjercicio({ nombre: 'Press', grupo: 'pecho', tipo: 'compuesto', reps_min: 6, reps_max: 10, equipo: 'kettlebell' }),
+      ).rejects.toThrow('Elegí con qué se hace');
+    });
   });
 
   describe('Doble progresión', () => {
@@ -49,7 +103,7 @@ describe('Local-First Engine Tests', () => {
       nombre: 'Press banca',
       reps_min: 6,
       reps_max: 10,
-      incremento_kg: 2.5,
+      equipo: 'barra',
     };
 
     it('sugiere peso inicial con reserva en la primera sesión', () => {
@@ -69,7 +123,23 @@ describe('Local-First Engine Tests', () => {
       ];
       const res = sugerir(ejCompuesto, 3, 'progresion', historial);
       expect(res.accion).toBe(Accion.SUBIR);
-      expect(res.peso_kg).toBe(82.5);
+      expect(res.peso_kg).toBe(85);
+      expect(res.motivo).toContain('subí 5 kg (2,5 kg por lado)');
+    });
+
+    it('en mancuerna sube de a 2,5 kg', () => {
+      const historial = [[{ peso_kg: 12.5, reps: 10 }, { peso_kg: 12.5, reps: 10 }, { peso_kg: 12.5, reps: 10 }]];
+      const res = sugerir({ ...ejCompuesto, equipo: 'mancuerna' }, 3, 'progresion', historial);
+      expect(res.peso_kg).toBe(15);
+    });
+
+    it('redondea al valor cargable más cercano y baja al menos un escalón', () => {
+      expect(redondear(34, 5)).toBe(35);
+      expect(redondear(10.625, 2.5)).toBe(10);
+      expect(bajar(40, 0.85, 5)).toBe(35);
+      expect(bajar(10, 0.85, 5)).toBe(5);
+      expect(bajar(22.5, 0.9, 5)).toBe(20);
+      expect(bajar(5, 0.85, 5)).toBe(5);
     });
 
     it('sugiere mantener peso cuando aún no completó el tope', () => {
@@ -95,7 +165,7 @@ describe('Local-First Engine Tests', () => {
       ];
       const res = sugerir(ejCompuesto, 3, 'descarga', historial);
       expect(res.accion).toBe(Accion.DESCARGA);
-      expect(res.peso_kg).toBe(redondear(100 * 0.85)); // 85 kg
+      expect(res.peso_kg).toBe(85);
       expect(res.series).toBe(2);
     });
   });
@@ -158,14 +228,14 @@ describe('Local-First Engine Tests', () => {
         tipo: 'compuesto',
         reps_min: 6,
         reps_max: 10,
-        incremento_kg: 2.5,
+        equipo: 'barra',
       });
 
       expect(ej.id).toBeDefined();
       expect(unoRm(100, 10)).toBe(133.3);
 
-      const actualizado = await actualizarEjercicio(ej.id, { incremento_kg: 5 });
-      expect(actualizado.incremento_kg).toBe(5);
+      const actualizado = await actualizarEjercicio(ej.id, { equipo: 'maquina' });
+      expect(actualizado.equipo).toBe('maquina');
 
       const progreso = await progresoEjercicio(ej.id);
       expect(progreso.ejercicio.nombre).toBe('Fondos lastrados');
@@ -244,6 +314,12 @@ describe('Local-First Engine Tests', () => {
       await importarBase(respaldo);
       const restaurados = await listarPlanes();
       expect(restaurados.length).toBe(planes.length);
+    });
+
+    it('un respaldo anterior al equipo se migra al restaurarlo', async () => {
+      const viejo = { version: 1, datos: { ejercicios: [{ id: 1, nombre: 'Prensa', grupo: 'cuadriceps', tipo: 'compuesto', reps_min: 10, reps_max: 12, incremento_kg: 10, archivado: false }] } };
+      await despacharApi('/backup/importar', { method: 'POST', body: viejo });
+      expect((await obtenerEjercicio(1)).equipo).toBe('maquina');
     });
   });
 });

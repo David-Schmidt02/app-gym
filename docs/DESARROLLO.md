@@ -1,6 +1,6 @@
 # Gym · desarrollo (Android)
 
-> **Versión** 1.4.0 · **Última actualización** 2026-12-10
+> **Versión** 1.5.0 · **Última actualización** 2026-12-10
 
 La presentación y las capturas están en el [README](../README.md). Esta rama (`mobile-nativo`) es la app Android local-first; la versión web con backend está en [`main`](https://github.com/David-Schmidt02/app-gym/blob/main/docs/DESARROLLO.md).
 
@@ -29,17 +29,26 @@ En el navegador la app usa el IndexedDB de la pestaña: para empezar de cero, bo
 
 ## La lógica de entrenamiento
 
-**Doble progresión** (`frontend/src/local/progresion.js`). Cada ejercicio tiene un rango de reps (6–10 en compuestos, 10–15 en aislados) y un incremento:
+**Doble progresión** (`frontend/src/local/progresion.js`). Cada ejercicio tiene un rango de reps (6–10 en compuestos, 10–15 en aislados) y un equipo (`frontend/src/local/equipos.js`), que dice qué número se anota y de a cuánto sube:
+
+| Equipo | Qué se anota | Paso |
+|---|---|---|
+| Barra | Los discos de los dos lados, sin la barra | 5 kg (2,5 por lado) |
+| Mancuerna | Una mancuerna | 2,5 kg (1,25 por lado) |
+| Polea | Las tablitas | 5 kg (una tablita) |
+| Máquina | El total | 5 kg (2,5 por lado) |
+
+La progresión:
 
 | Situación (última sesión fuera de descargas, con su peso más alto) | Sugerencia |
 |---|---|
 | Sin registros | Elegir un peso para llegar al tope dejando 2–3 reps en reserva (3–4 en adaptación) |
-| Llegaste al tope del rango en todas las series | Subir el incremento (2,5 kg torso, 5 kg pierna, 1–2 kg mancuernas) y volver al piso del rango |
+| Llegaste al tope del rango en todas las series | Subir un paso del equipo y volver al piso del rango |
 | No llegaste | Mismo peso, sumar una rep |
 | Las dos últimas sesiones con el mismo peso sumaron menos reps que la anterior | Bajar 10 % y volver a construir |
 | Semana de descarga | La mitad de las series y 15 % menos de peso |
 
-Los pesos sugeridos se redondean hacia abajo al medio kilo.
+Las bajadas (descarga y estancamiento) van al valor cargable más cercano con el paso del equipo y bajan al menos un escalón: con barra, 85 % de 40 kg da 35. Los ejercicios guardados antes de la 1.5.0 (con `incremento_kg`) se pasan solos a `equipo` al abrir la app o al restaurar un respaldo viejo, según el nombre; los de peso corporal (dominadas, fondos, elevación de piernas colgado y rueda abdominal) quedan archivados.
 
 **Ciclo** (`frontend/src/local/ciclo.js`). Semana 0 de adaptación y después bloques de 5 semanas: 4 de progresión y la 5.ª de descarga. Cada lunes avanza una semana. Cada entrenamiento guarda el tipo de semana de su fecha; las descargas no cuentan para la progresión.
 
@@ -75,6 +84,7 @@ docs/capturas/      capturas del README
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| 1.5.0 | 2026-12-10 | Cada ejercicio dice con qué se hace (barra, mancuerna, polea o máquina) y eso fija de a cuánto sube: 5 kg, o 2,5 en mancuerna. Reemplaza al incremento editable. La descarga y el ajuste por estancamiento redondean al valor cargable más cercano y bajan al menos un escalón. Los ejercicios existentes se migran solos según el nombre (también al restaurar un respaldo viejo) y los de peso corporal quedan archivados. Progreso elige el ejercicio con chips de los ya entrenados, en el orden del desplegable, y el mismo filtro por grupo muscular que Rutina → Ejercicios (`FiltroGrupos`). Progreso e Historial se cambian con pestañas como las de Rutina, que son rutas (`PestanasProgreso`); en el celular, las pestañas de una sección van en su propio renglón a todo el ancho. Progreso, Historial, Cuerpo y Rutina ya no muestran el título de la sección (queda solo para lectores de pantalla): la cabecera son las pestañas o la acción. En escritorio, las tarjetas de una misma fila de Hoy y de Ajustes terminan a la misma altura, y la guía del peso sugerido va abajo a todo el ancho. |
 | 1.4.0 | 2026-12-10 | Primera etapa de la unificación con el sistema de diseño de app-ahorro (`docs/SPEC-UNIFICACION-DISENO.md`): radios en tokens (`--radio`, `--radio-control`, `--radio-chico`, `--radio-etiqueta`, `--radio-hoja` y `--radio-pastilla`), colores de los gráficos en `--serie-carga`, `--serie-rm` y `--serie-cuerpo`, cortes de pantalla solo en 640, 880 y 1100 (lo que dependía del ancho de una tarjeta o de la hoja pasa a `@container`), `usePantallaAngosta` en lugar de `useEsEscritorio` y márgenes sueltos pasados a `gap`. En Ajustes, los botones del ciclo («Bloque nuevo» y «A adaptación») y los del respaldo («Exportar JSON» y «Restaurar JSON») quedan de a dos en una fila (`botonera--pareja`); en tarjetas angostas pierden el ícono. |
 | 1.3.1 | 2026-10-29 | El APK se firma siempre con la misma clave (secrets del repo) y el CI verifica la huella, así cada versión se instala como actualización sin desinstalar ni perder los datos. `versionName` y `versionCode` salen de `package.json`. Al pasar de un APK anterior a este hay que desinstalar una única vez: exportar el respaldo antes y restaurarlo después. |
 | 1.3.0 | 2026-10-28 | Carrusel numérico sin teclado para pesos y reps (Entrenar, corrección de entrenamientos y rango e incremento de cada ejercicio): se desliza en horizontal o se tocan los valores vecinos. El buscador de ejercicios ya no abre el teclado solo en pantallas táctiles, y el editor de rutinas no se ensancha más que la pantalla al abrir «Agregar ejercicio». |

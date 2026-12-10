@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Estado from '../componentes/Estado';
 import Icono from '../componentes/Icono';
+import PestanasProgreso from '../componentes/PestanasProgreso';
 import { usePantallaAngosta } from '../estado/usePantallaAngosta';
 import { useApi } from '../estado/useApi';
 import { fechaConDia } from '../lib/formato';
@@ -112,11 +113,8 @@ export default function Historial() {
   return (
     <>
       <header className="cabecera">
-        <h1 className="cabecera__titulo">Historial</h1>
-        <Link to="/progreso" className="boton boton--chico">
-          <Icono nombre="progreso" tamano={16} />
-          Curvas
-        </Link>
+        <h1 className="visualmente-oculto">Historial</h1>
+        <PestanasProgreso />
       </header>
       <Estado datos={datos} error={error} reintentar={reintentar}>
         {datos?.length === 0 ? (

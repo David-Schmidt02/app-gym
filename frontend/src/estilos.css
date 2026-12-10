@@ -323,6 +323,11 @@ a {
   min-height: 48px;
 }
 
+/* Sin título visible, lo que queda de la cabecera (pestañas o acciones) va a la derecha */
+.cabecera > .visualmente-oculto:first-child + * {
+  margin-inline-start: auto;
+}
+
 .cabecera__titulo {
   font-family: var(--f-display);
   font-size: 30px;
@@ -463,6 +468,25 @@ a {
   border-top: 1px solid var(--renglon);
 }
 
+/* En una tarjeta ancha, las reglas de la guía van en columnas separadas por una línea vertical */
+@container (min-width: 720px) {
+  .guia-lista {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--espacio-5);
+  }
+
+  .guia-lista > li {
+    align-items: flex-start;
+  }
+
+  .guia-lista > li + li {
+    padding-left: var(--espacio-5);
+    border-top: 0;
+    border-left: 1px solid var(--renglon);
+  }
+}
+
 .renglon {
   display: flex;
   align-items: center;
@@ -580,7 +604,8 @@ input[type='checkbox'] {
   background: var(--papel);
 }
 
-.segmentado button {
+.segmentado button,
+.segmentado .pestana {
   flex: 1;
   display: inline-flex;
   align-items: center;
@@ -636,7 +661,12 @@ input[type='checkbox'] {
   box-shadow: var(--sombra);
 }
 
+.segmentado .pestana {
+  text-decoration: none;
+}
+
 .segmentado--pestanas button[aria-selected='true'],
+.segmentado--pestanas .pestana.active,
 .segmentado--filtro button[aria-pressed='true'] {
   background: var(--acento-suave);
   color: var(--acento);
@@ -2249,9 +2279,22 @@ details.tarjeta > summary {
   flex: none;
 }
 
-.cabecera .segmentado--pestanas button {
+.cabecera .segmentado--pestanas button,
+.cabecera .segmentado--pestanas .pestana {
   flex: none;
   padding-inline: 16px;
+}
+
+/* En el celular, las pestañas de una sección bajan a su propio renglón, a todo el ancho y en partes iguales */
+@media (max-width: 879px) {
+  .cabecera .segmentado--pestanas {
+    flex-basis: 100%;
+  }
+
+  .cabecera .segmentado--pestanas button,
+  .cabecera .segmentado--pestanas .pestana {
+    flex: 1;
+  }
 }
 
 .barra-seccion {
@@ -2354,71 +2397,18 @@ details.tarjeta > summary {
   font-weight: 700;
 }
 
-/* ---------- Selector lateral (Progreso) y fichas de Cuerpo ---------- */
+/* ---------- Selector de Progreso y fichas de Cuerpo ---------- */
 
 .solo-escritorio-bloque {
   display: none;
 }
 
-.selector-lateral-tarjeta {
-  padding: var(--espacio-3);
-}
-
-.selector-lateral {
+/* Chips de ejercicios entrenados en Progreso: el filtro por grupo arriba, los ejercicios abajo */
+.selector-realizados {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-3);
-}
-
-.selector-lateral__grupo {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.selector-lateral__grupo > .rotulo {
-  padding: 0 var(--espacio-2);
-}
-
-.selector-lateral__lista {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.selector-lateral__item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--espacio-2);
-  width: 100%;
-  min-height: 38px;
-  padding: 6px 10px;
-  border: 0;
-  border-radius: var(--radio-control);
-  background: transparent;
-  font-size: 14.5px;
-  text-align: left;
-}
-
-.selector-lateral__item:hover {
-  background: var(--papel);
-}
-
-.selector-lateral__item[aria-current='true'] {
-  background: var(--acento-suave);
-  color: var(--acento);
-  font-weight: 700;
-}
-
-.selector-lateral__nombre {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .cifras--progreso {
@@ -2903,6 +2893,15 @@ details.tarjeta > summary {
     align-items: start;
   }
 
+  /* Las tarjetas de una misma fila terminan a la misma altura */
+  .grilla-tarjetas--parejas {
+    align-items: stretch;
+  }
+
+  .grilla-tarjetas__ancha {
+    grid-column: 1 / -1;
+  }
+
   .entrenar-tablero {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 320px;
@@ -2915,15 +2914,26 @@ details.tarjeta > summary {
     align-items: start;
   }
 
+  /* Las columnas toman las filas del tablero: las tarjetas de arriba terminan a la misma altura */
+  .tablero {
+    grid-template-rows: auto auto;
+    align-items: stretch;
+  }
+
   .tablero__columna {
-    display: flex;
-    flex-direction: column;
-    gap: var(--separacion-tarjetas);
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: var(--separacion-tarjetas);
     min-width: 0;
   }
 
   .tablero__columna > * {
     order: 0;
+  }
+
+  .tablero__celda > .tarjeta {
+    flex: 1 1 auto;
   }
 
   .lateral {
@@ -2960,6 +2970,10 @@ details.tarjeta > summary {
     min-height: 0;
     grid-template-rows: minmax(0, 1fr);
     align-items: stretch;
+  }
+
+  .tablero.pantalla {
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   /* Historial maestro-detalle y Progreso con su lista lateral aprovechan todo el alto disponible */

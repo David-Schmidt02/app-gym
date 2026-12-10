@@ -1,4 +1,5 @@
 import { agregar, guardar, leer, listar } from './db';
+import { esCorporal } from './equipos';
 import { hoy, lunes } from './fechas';
 
 const C = 'compuesto';
@@ -6,60 +7,60 @@ const A = 'aislado';
 
 export const EJERCICIOS_SEMILLA = {
   pecho: [
-    ['Press banca', C, 6, 10, 2.5],
-    ['Press inclinado con mancuernas', C, 8, 12, 2],
-    ['Fondos en paralelas', C, 6, 12, 2.5],
-    ['Aperturas con mancuernas', A, 10, 15, 1],
-    ['Cruce de poleas', A, 12, 15, 2.5],
+    ['Press banca', C, 6, 10, 'barra'],
+    ['Press inclinado con mancuernas', C, 8, 12, 'mancuerna'],
+    ['Fondos en paralelas', C, 6, 12, 'barra'],
+    ['Aperturas con mancuernas', A, 10, 15, 'mancuerna'],
+    ['Cruce de poleas', A, 12, 15, 'polea'],
   ],
   espalda: [
-    ['Remo con barra', C, 6, 10, 2.5],
-    ['Jalón al pecho', C, 8, 12, 2.5],
-    ['Dominadas', C, 5, 10, 2.5],
-    ['Remo con mancuerna', C, 8, 12, 2],
-    ['Remo en polea baja', C, 10, 12, 2.5],
+    ['Remo con barra', C, 6, 10, 'barra'],
+    ['Jalón al pecho', C, 8, 12, 'polea'],
+    ['Dominadas', C, 5, 10, 'barra'],
+    ['Remo con mancuerna', C, 8, 12, 'mancuerna'],
+    ['Remo en polea baja', C, 10, 12, 'polea'],
   ],
   hombros: [
-    ['Press militar con barra', C, 6, 10, 2.5],
-    ['Press de hombros con mancuernas', C, 8, 12, 2],
-    ['Elevaciones laterales', A, 12, 15, 1],
-    ['Face pull', A, 12, 15, 2.5],
-    ['Pájaros con mancuernas', A, 12, 15, 1],
+    ['Press militar con barra', C, 6, 10, 'barra'],
+    ['Press de hombros con mancuernas', C, 8, 12, 'mancuerna'],
+    ['Elevaciones laterales', A, 12, 15, 'mancuerna'],
+    ['Face pull', A, 12, 15, 'polea'],
+    ['Pájaros con mancuernas', A, 12, 15, 'mancuerna'],
   ],
   biceps: [
-    ['Curl con barra', A, 8, 12, 2.5],
-    ['Curl con mancuernas', A, 10, 12, 1],
-    ['Curl martillo', A, 10, 12, 1],
-    ['Curl en polea', A, 12, 15, 2.5],
+    ['Curl con barra', A, 8, 12, 'barra'],
+    ['Curl con mancuernas', A, 10, 12, 'mancuerna'],
+    ['Curl martillo', A, 10, 12, 'mancuerna'],
+    ['Curl en polea', A, 12, 15, 'polea'],
   ],
   triceps: [
-    ['Extensión de tríceps en polea', A, 10, 15, 2.5],
-    ['Press francés', A, 8, 12, 2.5],
-    ['Extensión sobre la cabeza con mancuerna', A, 10, 12, 1],
-    ['Fondos entre bancos', A, 10, 15, 2.5],
+    ['Extensión de tríceps en polea', A, 10, 15, 'polea'],
+    ['Press francés', A, 8, 12, 'barra'],
+    ['Extensión sobre la cabeza con mancuerna', A, 10, 12, 'mancuerna'],
+    ['Fondos entre bancos', A, 10, 15, 'barra'],
   ],
   cuadriceps: [
-    ['Sentadilla', C, 6, 10, 5],
-    ['Prensa', C, 10, 12, 10],
-    ['Sentadilla búlgara', C, 8, 12, 2],
-    ['Zancadas', C, 10, 12, 2],
-    ['Extensión de cuádriceps', A, 12, 15, 5],
+    ['Sentadilla', C, 6, 10, 'barra'],
+    ['Prensa', C, 10, 12, 'maquina'],
+    ['Sentadilla búlgara', C, 8, 12, 'mancuerna'],
+    ['Zancadas', C, 10, 12, 'mancuerna'],
+    ['Extensión de cuádriceps', A, 12, 15, 'maquina'],
   ],
   isquios: [
-    ['Peso muerto rumano', C, 6, 10, 5],
-    ['Peso muerto', C, 5, 8, 5],
-    ['Hip thrust', C, 8, 12, 5],
-    ['Curl femoral', A, 10, 15, 5],
+    ['Peso muerto rumano', C, 6, 10, 'barra'],
+    ['Peso muerto', C, 5, 8, 'barra'],
+    ['Hip thrust', C, 8, 12, 'barra'],
+    ['Curl femoral', A, 10, 15, 'maquina'],
   ],
   gemelos: [
-    ['Gemelos de pie', A, 10, 15, 5],
-    ['Gemelos sentado', A, 12, 20, 5],
+    ['Gemelos de pie', A, 10, 15, 'maquina'],
+    ['Gemelos sentado', A, 12, 20, 'maquina'],
   ],
   core: [
-    ['Crunch en polea', A, 10, 15, 2.5],
-    ['Elevación de piernas colgado', A, 8, 15, 2.5],
-    ['Rueda abdominal', A, 8, 12, 2.5],
-    ['Pallof press', A, 10, 12, 2.5],
+    ['Crunch en polea', A, 10, 15, 'polea'],
+    ['Elevación de piernas colgado', A, 8, 15, 'barra'],
+    ['Rueda abdominal', A, 8, 12, 'barra'],
+    ['Pallof press', A, 10, 12, 'polea'],
   ],
 };
 
@@ -216,18 +217,9 @@ export async function sembrarSiVacio() {
 
   const mapaPorNombre = {};
   for (const [grupo, lista] of Object.entries(EJERCICIOS_SEMILLA)) {
-    for (const [nombre, tipo, reps_min, reps_max, incremento_kg] of lista) {
-      const id = await agregar('ejercicios', {
-        nombre,
-        grupo,
-        tipo,
-        reps_min,
-        reps_max,
-        incremento_kg,
-        notas: null,
-        archivado: false,
-      });
-      mapaPorNombre[nombre] = { id, nombre, grupo, tipo, reps_min, reps_max, incremento_kg, notas: null, archivado: false };
+    for (const [nombre, tipo, reps_min, reps_max, equipo] of lista) {
+      const ejercicio = { nombre, grupo, tipo, reps_min, reps_max, equipo, notas: null, archivado: esCorporal(nombre) };
+      mapaPorNombre[nombre] = { ...ejercicio, id: await agregar('ejercicios', ejercicio) };
     }
   }
 

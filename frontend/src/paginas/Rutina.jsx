@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Estado from '../componentes/Estado';
+import FiltroGrupos from '../componentes/FiltroGrupos';
 import Carrusel from '../componentes/Carrusel';
 import Hoja from '../componentes/Hoja';
 import Icono from '../componentes/Icono';
@@ -8,7 +9,8 @@ import { SelectorEjercicio, SelectorOpciones } from '../componentes/Selectores';
 import { useApp } from '../estado/contextos';
 import { useApi } from '../estado/useApi';
 import { api } from '../lib/api';
-import { DIAS_POR_CANTIDAD, DIAS_SEMANA, diaSemanaCorto, GRUPOS, kg, nombreGrupo, parsearNumero, rangoReps } from '../lib/formato';
+import { EQUIPOS, OPCIONES_EQUIPO, pasoDe } from '../local/equipos';
+import { DIAS_POR_CANTIDAD, DIAS_SEMANA, diaSemanaCorto, GRUPOS, kg, nombreGrupo, rangoReps } from '../lib/formato';
 
 const PESTANAS = [
   { valor: 'rutinas', nombre: 'Rutinas' },
@@ -371,7 +373,7 @@ function FormEjercicio({ ejercicio, grupoInicial = 'pecho', onListo }) {
     tipo: ejercicio?.tipo ?? 'compuesto',
     reps_min: String(ejercicio?.reps_min ?? 8),
     reps_max: String(ejercicio?.reps_max ?? 12),
-    incremento: ejercicio ? kg(ejercicio.incremento_kg) : '2,5',
+    equipo: ejercicio?.equipo ?? 'barra',
     notas: ejercicio?.notas ?? '',
   }));
   const [enviando, setEnviando] = useState(false);
@@ -379,18 +381,13 @@ function FormEjercicio({ ejercicio, grupoInicial = 'pecho', onListo }) {
 
   const enviar = async (e) => {
     e.preventDefault();
-    const incremento = parsearNumero(datos.incremento);
-    if (!incremento) {
-      avisar('Revisá cuántos kg subir');
-      return;
-    }
     const cuerpo = {
       nombre: datos.nombre,
       grupo: datos.grupo,
       tipo: datos.tipo,
       reps_min: Number(datos.reps_min),
       reps_max: Number(datos.reps_max),
-      incremento_kg: incremento,
+      equipo: datos.equipo,
       notas: datos.notas || null,
     };
     setEnviando(true);
@@ -468,17 +465,15 @@ function FormEjercicio({ ejercicio, grupoInicial = 'pecho', onListo }) {
         </div>
       </div>
       <div className="campo">
-        <span aria-hidden="true">Cuántos kg subir al completar el rango</span>
-        <Carrusel
-          etiqueta="Cuántos kg subir al completar el rango"
-          valor={parsearNumero(datos.incremento)}
-          onCambiar={(n) => setDatos((d) => ({ ...d, incremento: kg(n) }))}
-          paso={0.5}
-          min={0.5}
-          max={20}
-          formatear={kg}
-          unidad="kg"
+        <SelectorOpciones
+          etiqueta="Con qué se hace"
+          opciones={OPCIONES_EQUIPO}
+          valor={datos.equipo}
+          onCambio={(valor) => setDatos((d) => ({ ...d, equipo: valor }))}
         />
+        <p className="tenue">
+          Anotás {EQUIPOS[datos.equipo].anotas}. Al completar el rango sube {kg(EQUIPOS[datos.equipo].paso)} kg ({EQUIPOS[datos.equipo].salto}).
+        </p>
       </div>
       <label className="campo">
         <span>Notas (técnica, máquina, agarre…)</span>
@@ -523,13 +518,13 @@ function Ejercicios({ ejercicios }) {
           </span>
           <span className="renglon__detalle cifra renglon__detalle--compacto">
             {conGrupo ? `${nombreGrupo(e.grupo)} · ` : ''}
-            {e.tipo === 'compuesto' ? 'Compuesto' : 'Aislado'} · {rangoReps(e.reps_min, e.reps_max)} reps · +{kg(e.incremento_kg)} kg
+            {EQUIPOS[e.equipo]?.nombre} · {rangoReps(e.reps_min, e.reps_max)} reps · +{kg(pasoDe(e))} kg
           </span>
           {e.notas && <span className="renglon__detalle">{e.notas}</span>}
         </span>
-        <span className="renglon__columna">{e.tipo === 'compuesto' ? 'Compuesto' : 'Aislado'}</span>
+        <span className="renglon__columna">{EQUIPOS[e.equipo]?.nombre}</span>
         <span className="renglon__columna renglon__columna--numero cifra">{rangoReps(e.reps_min, e.reps_max)} reps</span>
-        <span className="renglon__columna renglon__columna--numero cifra">+{kg(e.incremento_kg)} kg</span>
+        <span className="renglon__columna renglon__columna--numero cifra">+{kg(pasoDe(e))} kg</span>
         <Icono nombre="editar" tamano={18} className="tenue renglon__accion" />
       </button>
     </li>
@@ -538,7 +533,7 @@ function Ejercicios({ ejercicios }) {
   return (
     <>
       <div className="barra-seccion">
-        <p className="intro">El rango de reps decide cuándo subir: al llegar al máximo en todas las series, la próxima vez se suma el incremento.</p>
+        <p className="intro">El rango de reps decide cuándo subir: al llegar al máximo en todas las series, la próxima vez sube un paso del equipo: 5 kg, o 2,5 en mancuerna.</p>
         <button type="button" className="boton boton--principal boton--chico" onClick={() => setHoja({ id: Date.now(), ejercicio: null })}>
           <Icono nombre="mas" tamano={18} />
           Nuevo ejercicio
@@ -560,23 +555,7 @@ function Ejercicios({ ejercicios }) {
             </button>
           )}
         </div>
-        <div className="chips chips--desplazable" role="group" aria-label="Filtrar por grupo muscular">
-          <button type="button" className="chip chip--chico" aria-pressed={grupoFiltro === ''} onClick={() => setGrupoFiltro('')}>
-            Todos
-          </button>
-          {GRUPOS.map((g) => (
-            <button
-              key={g.valor}
-              type="button"
-              className="chip chip--chico"
-              aria-pressed={grupoFiltro === g.valor}
-              onClick={() => setGrupoFiltro(grupoFiltro === g.valor ? '' : g.valor)}
-            >
-              <IconoMusculo grupo={g.valor} tamano={16} />
-              {g.nombre}
-            </button>
-          ))}
-        </div>
+        <FiltroGrupos valor={grupoFiltro} onCambio={setGrupoFiltro} />
       </div>
 
       {activos.length === 0 ? (
@@ -655,7 +634,7 @@ export default function Rutina() {
   return (
     <>
       <header className="cabecera">
-        <h1 className="cabecera__titulo">Rutina</h1>
+        <h1 className="visualmente-oculto">Rutina</h1>
         <div className="segmentado segmentado--pestanas" role="tablist" aria-label="Secciones de la rutina">
           {PESTANAS.map((p) => (
             <button key={p.valor} type="button" role="tab" aria-selected={pestana === p.valor} onClick={() => setPestana(p.valor)}>
