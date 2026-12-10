@@ -309,7 +309,7 @@ function Rutinas({ planes, ejercicios }) {
         return (
           <section key={plan.id} className={`tarjeta${plan.activo ? ' tarjeta--activa' : ''}`}>
             <header className="tarjeta__cabecera">
-              <div>
+              <div className="rutina-plan__textos">
                 <h2 className="tarjeta__titulo">{plan.nombre}</h2>
                 {plan.descripcion && <p className="tenue">{plan.descripcion}</p>}
                 <p className="rutina-meta tenue">

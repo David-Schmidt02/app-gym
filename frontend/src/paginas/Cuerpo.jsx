@@ -158,7 +158,7 @@ function Medida({ medida, mediciones }) {
       {puntos.length >= 2 ? (
         <Lineas
           puntos={puntos.map((m) => ({ ...m, valor: m[medida.clave], titulo: fechaConDia(m.fecha), nota: m.notas || undefined }))}
-          series={[{ clave: 'valor', nombre: medida.nombre, clase: 'serie--peso' }]}
+          series={[{ clave: 'valor', nombre: medida.nombre, clase: 'serie--cuerpo' }]}
           etiquetaX={(p) => fechaCorta(p.fecha)}
           formato={(v) => kg(v)}
           descripcion={`${medida.nombre} en ${medida.unidad} por fecha.`}
