@@ -1494,6 +1494,35 @@ input[type='checkbox'] {
   gap: var(--espacio-2);
 }
 
+/* Dos acciones hermanas en una fila, en partes iguales aunque la tarjeta sea angosta */
+.botonera--pareja {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.botonera--pareja .boton {
+  padding-inline: var(--espacio-2);
+  white-space: nowrap;
+}
+
+.botonera--pareja .boton svg {
+  flex: none;
+}
+
+/* Si texto e ícono no entran, queda el texto */
+@container (max-width: 319px) {
+  .botonera--pareja .boton svg {
+    display: none;
+  }
+}
+
+@container (max-width: 259px) {
+  .botonera--pareja .boton {
+    padding-inline: var(--espacio-1);
+    font-size: 15px;
+  }
+}
+
 .confirmar {
   display: flex;
   flex-wrap: wrap;

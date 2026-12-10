@@ -53,12 +53,12 @@ function Ciclo() {
               disabled={enviando}
             />
             <p className="tenue">{SEMANAS[datos.tipo].detalle}</p>
-            <div className="botonera">
-              <button type="button" className="boton boton--chico" onClick={() => fijar(1)} disabled={enviando}>
-                Empezar bloque nuevo
+            <div className="botonera botonera--pareja">
+              <button type="button" className="boton boton--chico" onClick={() => fijar(1)} disabled={enviando} title="Empezar un bloque nuevo">
+                Bloque nuevo
               </button>
-              <button type="button" className="boton boton--chico" onClick={() => fijar(0)} disabled={enviando}>
-                Volver a adaptación
+              <button type="button" className="boton boton--chico" onClick={() => fijar(0)} disabled={enviando} title="Volver a la semana de adaptación">
+                A adaptación
               </button>
             </div>
           </>
@@ -176,15 +176,15 @@ function RespaldoYPerfil() {
         </div>
       </form>
 
-      <div className="botonera">
+      <div className="botonera botonera--pareja">
         <button type="button" className="boton boton--primario" onClick={handleExportar} disabled={trabajando}>
           <Icono nombre="descargar" tamano={18} />
-          Exportar respaldo JSON
+          Exportar JSON
         </button>
 
         <button type="button" className="boton" onClick={() => archivoInputRef.current?.click()} disabled={trabajando}>
           <Icono nombre="restaurarBackup" tamano={18} />
-          Restaurar respaldo JSON
+          Restaurar JSON
         </button>
         <input
           ref={archivoInputRef}
