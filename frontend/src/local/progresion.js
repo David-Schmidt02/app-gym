@@ -86,12 +86,15 @@ export function sugerir(ejercicio, series, semana, historial) {
   }
 
   if (reps.length >= series && Math.min(...reps) >= ejercicio.reps_max) {
-    const salto = EQUIPOS[ejercicio.equipo]?.salto;
+    // Al siguiente valor cargable: desde un peso viejo fuera de la escala, sube menos que un paso entero
+    const nuevo = (Math.floor(peso / paso + 1e-9) + 1) * paso;
+    const subida = Math.round((nuevo - peso) * 100) / 100;
+    const salto = subida === paso ? EQUIPOS[ejercicio.equipo]?.salto : null;
     return {
       accion: Accion.SUBIR,
-      peso_kg: peso + paso,
+      peso_kg: nuevo,
       ...base,
-      motivo: `La vez pasada llegaste a ${ejercicio.reps_max} en todas las series: subí ${formatearKg(paso)} kg${salto ? ` (${salto})` : ''} y volvé a buscar ${ejercicio.reps_min}.`,
+      motivo: `La vez pasada llegaste a ${ejercicio.reps_max} en todas las series: subí ${formatearKg(subida)} kg${salto ? ` (${salto})` : ''} y volvé a buscar ${ejercicio.reps_min}.`,
     };
   }
 

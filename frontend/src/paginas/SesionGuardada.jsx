@@ -6,6 +6,7 @@ import Icono from '../componentes/Icono';
 import { useApp } from '../estado/contextos';
 import { useApi } from '../estado/useApi';
 import { api } from '../lib/api';
+import { pasoDe } from '../local/equipos';
 import { fechaLarga, kg, parsearNumero, SEMANAS } from '../lib/formato';
 
 /** Series agrupadas por ejercicio, en el orden en que se hicieron. */
@@ -20,6 +21,8 @@ function agrupar(series) {
 
 function Editor({ sesion, nombres, onListo }) {
   const { avisar, refrescar } = useApp();
+  const ejercicios = useApi('/ejercicios');
+  const porId = Object.fromEntries((ejercicios.datos ?? []).map((e) => [e.id, e]));
   const [fecha, setFecha] = useState(sesion.fecha);
   const [notas, setNotas] = useState(sesion.notas ?? '');
   const [filas, setFilas] = useState(() => sesion.series.map((s) => ({ ...s, peso: kg(s.peso_kg), repsTexto: String(s.reps) })));
@@ -77,7 +80,7 @@ function Editor({ sesion, nombres, onListo }) {
                     etiqueta={`Serie ${n + 1}: peso`}
                     valor={parsearNumero(f.peso)}
                     onCambiar={(v) => cambiar(f.indice, { peso: kg(v) })}
-                    paso={0.5}
+                    paso={porId[grupo.ejercicio_id] ? pasoDe(porId[grupo.ejercicio_id]) : 0.5}
                     max={500}
                     formatear={kg}
                     unidad="kg"

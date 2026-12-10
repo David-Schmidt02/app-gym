@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { desplazar } from '../lib/escalones';
 
 const PX_POR_PASO = 22;
 const UMBRAL_ARRASTRE = 8;
@@ -38,7 +39,7 @@ export default function Carrusel({
     onCambiar(acotado);
   };
 
-  const mover = (pasos) => fijar((tieneValor ? valor : inicial) + (tieneValor ? pasos * paso : 0));
+  const mover = (pasos) => fijar(tieneValor ? desplazar(valor, pasos, paso) : inicial);
 
   const alApoyar = (e) => {
     if (disabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -58,7 +59,7 @@ export default function Carrusel({
       a.movido = true;
       e.currentTarget.setPointerCapture(e.pointerId);
     }
-    fijar(a.base + pasosPorArrastre(-dx) * paso);
+    fijar(desplazar(a.base, pasosPorArrastre(-dx), paso));
   };
 
   const alSoltar = (e) => {
@@ -81,7 +82,7 @@ export default function Carrusel({
   };
 
   const vecino = (signo) => {
-    const n = (valor ?? 0) + signo * paso;
+    const n = desplazar(valor ?? 0, signo, paso);
     return tieneValor && n >= min && n <= max ? formatear(n) : '';
   };
 

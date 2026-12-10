@@ -127,6 +127,13 @@ describe('Local-First Engine Tests', () => {
       expect(res.motivo).toContain('subí 5 kg (2,5 kg por lado)');
     });
 
+    it('desde un peso fuera de la escala sube al siguiente valor cargable', () => {
+      const historial = [[{ peso_kg: 22.5, reps: 10 }, { peso_kg: 22.5, reps: 10 }, { peso_kg: 22.5, reps: 10 }]];
+      const res = sugerir(ejCompuesto, 3, 'progresion', historial);
+      expect(res.peso_kg).toBe(25);
+      expect(res.motivo).toContain('subí 2,5 kg y volvé');
+    });
+
     it('en mancuerna sube de a 2,5 kg', () => {
       const historial = [[{ peso_kg: 12.5, reps: 10 }, { peso_kg: 12.5, reps: 10 }, { peso_kg: 12.5, reps: 10 }]];
       const res = sugerir({ ...ejCompuesto, equipo: 'mancuerna' }, 3, 'progresion', historial);
