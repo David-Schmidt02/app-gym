@@ -1,4 +1,5 @@
 import { fechaConDia, kg, nombreGrupo, parsearNumero, rangoReps, resumirSeries } from '../lib/formato';
+import { pasoDe } from '../local/equipos';
 import Carrusel from './Carrusel';
 import Icono from './Icono';
 
@@ -71,7 +72,7 @@ export default function TarjetaEjercicio({ item, filas, onCambiar, onMarcar, onS
               etiqueta={`Serie ${i + 1}: peso`}
               valor={parsearNumero(fila.peso)}
               onCambiar={(n) => onCambiar(i, { peso: kg(n) })}
-              paso={0.5}
+              paso={pasoDe(ejercicio)}
               max={500}
               inicial={pesoInicial}
               formatear={kg}
