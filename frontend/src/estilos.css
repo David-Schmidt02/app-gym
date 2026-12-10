@@ -599,7 +599,8 @@ input[type='checkbox'] {
   background: var(--papel);
 }
 
-.segmentado button {
+.segmentado button,
+.segmentado .pestana {
   flex: 1;
   display: inline-flex;
   align-items: center;
@@ -655,7 +656,12 @@ input[type='checkbox'] {
   box-shadow: var(--sombra);
 }
 
+.segmentado .pestana {
+  text-decoration: none;
+}
+
 .segmentado--pestanas button[aria-selected='true'],
+.segmentado--pestanas .pestana.active,
 .segmentado--filtro button[aria-pressed='true'] {
   background: var(--acento-suave);
   color: var(--acento);
@@ -2268,9 +2274,22 @@ details.tarjeta > summary {
   flex: none;
 }
 
-.cabecera .segmentado--pestanas button {
+.cabecera .segmentado--pestanas button,
+.cabecera .segmentado--pestanas .pestana {
   flex: none;
   padding-inline: 16px;
+}
+
+/* En el celular, las pestañas de una sección bajan a su propio renglón, a todo el ancho y en partes iguales */
+@media (max-width: 879px) {
+  .cabecera .segmentado--pestanas {
+    flex-basis: 100%;
+  }
+
+  .cabecera .segmentado--pestanas button,
+  .cabecera .segmentado--pestanas .pestana {
+    flex: 1;
+  }
 }
 
 .barra-seccion {

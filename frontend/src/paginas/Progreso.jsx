@@ -5,6 +5,7 @@ import FiltroGrupos from '../componentes/FiltroGrupos';
 import Icono from '../componentes/Icono';
 import IconoMusculo from '../componentes/IconoMusculo';
 import Lineas from '../componentes/Lineas';
+import PestanasProgreso from '../componentes/PestanasProgreso';
 import { usePantallaAngosta } from '../estado/usePantallaAngosta';
 import { useApi } from '../estado/useApi';
 import { EQUIPOS, pasoDe } from '../local/equipos';
@@ -195,10 +196,7 @@ export default function Progreso() {
     <>
       <header className="cabecera">
         <h1 className="cabecera__titulo">Progreso</h1>
-        <Link to="/historial" className="boton boton--chico">
-          <Icono nombre="historial" tamano={16} />
-          Historial
-        </Link>
+        <PestanasProgreso />
       </header>
       <Estado datos={ejercicios.datos} error={ejercicios.error} reintentar={ejercicios.reintentar}>
         {ejercicios.datos?.length === 0 && (
