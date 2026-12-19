@@ -16,11 +16,11 @@ import {
 } from '../ejercicios';
 import { hoy, lunes, sumarDias } from '../fechas';
 import { crearMedicion, eliminarMedicion, listarMediciones } from '../mediciones';
-import { listarPlanes, planActivo } from '../planes';
+import { crearPlan, listarPlanes, planActivo } from '../planes';
 import { despacharApi } from '../router';
 import { Accion, bajar, redondear, sugerir } from '../progresion';
-import { EJERCICIOS_SEMILLA, sembrarSiVacio } from '../semillas';
-import { crearSesion, eliminarSesion, listarSesiones, sesionesDeLaSemana } from '../sesiones';
+import { actualizarBanco, EJERCICIOS_SEMILLA, sembrarSiVacio } from '../semillas';
+import { crearSesion, eliminarSesion, entrenamiento, listarSesiones, sesionesDeLaSemana } from '../sesiones';
 
 describe('Local-First Engine Tests', () => {
   beforeEach(async () => {
@@ -209,8 +209,8 @@ describe('Local-First Engine Tests', () => {
       expect(semana.tiene_calendario).toBe(true);
 
       const hoyFecha = hoy();
-      const inicio = lunes(hoyFecha);
-      const diaObjetivo = sumarDias(inicio, 3); // Jueves
+      const jueves = sumarDias(lunes(hoyFecha), 3);
+      const diaObjetivo = jueves < hoyFecha ? hoyFecha : jueves; // No se puede mover a un día que ya pasó
 
       // Reprogramar día 0
       const semanaModificada = await moverDiaAgenda(plan, {
@@ -281,6 +281,44 @@ describe('Local-First Engine Tests', () => {
 
       await eliminarSesion(sesion.id);
       expect(await sesionesDeLaSemana()).toBe(0);
+    });
+  });
+
+  describe('Reemplazos de un ejercicio', () => {
+    const NUEVO = 'Peso muerto rumano con mancuernas';
+
+    it('ofrece los del mismo grupo que no están en el día, con su historial y su sugerencia', async () => {
+      await sembrarSiVacio();
+      const porNombre = Object.fromEntries((await listarEjercicios()).map((e) => [e.nombre, e]));
+      const plan = await crearPlan({
+        nombre: 'Prueba',
+        dias: [{ nombre: 'Pierna', ejercicios: [{ ejercicio_id: porNombre['Curl femoral'].id, series: 3 }, { ejercicio_id: porNombre['Hip thrust'].id, series: 4 }] }],
+      });
+      await crearSesion({ fecha: hoy(), series: [{ ejercicio_id: porNombre[NUEVO].id, peso_kg: 15, reps: 12 }] });
+
+      const { ejercicios } = await entrenamiento(0, plan.id);
+      const curl = ejercicios[0];
+      expect(curl.reemplazos.map((r) => r.ejercicio.nombre)).toEqual([NUEVO, 'Peso muerto', 'Peso muerto rumano']);
+      expect(curl.reemplazos[0].ultima_vez.series[0].peso_kg).toBe(15);
+      expect(curl.reemplazos[0].sugerencia).toMatchObject({ accion: Accion.MANTENER, peso_kg: 15, series: 3 });
+      expect(curl.ultima_vez).toBeNull();
+    });
+
+    it('suma el ejercicio nuevo a un banco ya instalado, una sola vez', async () => {
+      await agregar('ejercicios', { nombre: 'Curl femoral', grupo: 'isquios', tipo: 'aislado', reps_min: 10, reps_max: 15, equipo: 'maquina', archivado: false });
+      await actualizarBanco();
+      const nuevo = (await listarEjercicios()).find((e) => e.nombre === NUEVO);
+      expect(nuevo).toMatchObject({ grupo: 'isquios', equipo: 'mancuerna', reps_min: 8, reps_max: 12, archivado: false });
+
+      await eliminarEjercicio(nuevo.id);
+      await actualizarBanco();
+      expect((await listarEjercicios()).some((e) => e.nombre === NUEVO)).toBe(false);
+    });
+
+    it('no lo duplica si ya estaba creado a mano', async () => {
+      await agregar('ejercicios', { nombre: 'peso muerto rumano con mancuernas', grupo: 'isquios', tipo: 'compuesto', reps_min: 6, reps_max: 10, equipo: 'mancuerna', archivado: false });
+      await actualizarBanco();
+      expect((await listarEjercicios()).length).toBe(1);
     });
   });
 

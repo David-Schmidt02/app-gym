@@ -19,7 +19,7 @@ import {
   reemplazarPlan,
 } from './planes';
 import { migrarEquipos } from './equipos';
-import { sembrarSiVacio } from './semillas';
+import { actualizarBanco, sembrarSiVacio } from './semillas';
 import {
   crearSesion,
   diaSugeridoCola,
@@ -38,12 +38,22 @@ import {
   reemplazarMedicion,
 } from './mediciones';
 
-let sembradoIniciado = false;
-async function asegurarSemillas() {
-  if (sembradoIniciado) return;
-  sembradoIniciado = true;
-  await sembrarSiVacio();
+async function ponerAlDia() {
   await migrarEquipos();
+  await actualizarBanco();
+}
+
+let preparacion = null;
+
+/** Siembra y migra una vez por arranque; los pedidos simultáneos esperan a que termine. */
+function asegurarSemillas() {
+  preparacion ??= sembrarSiVacio()
+    .then(ponerAlDia)
+    .catch((error) => {
+      preparacion = null;
+      throw error;
+    });
+  return preparacion;
 }
 
 /**
@@ -85,7 +95,7 @@ export async function despacharApi(ruta, { method = 'GET', body } = {}) {
     }
     if (method === 'POST' && id === 'importar') {
       await importarBase(body);
-      await migrarEquipos();
+      await ponerAlDia();
       return { ok: true };
     }
   }

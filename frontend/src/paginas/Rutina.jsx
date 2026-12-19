@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Estado from '../componentes/Estado';
 import FiltroGrupos from '../componentes/FiltroGrupos';
 import Carrusel from '../componentes/Carrusel';
+import FormEjercicio from '../componentes/FormEjercicio';
 import Hoja from '../componentes/Hoja';
 import Icono from '../componentes/Icono';
 import IconoMusculo from '../componentes/IconoMusculo';
@@ -15,11 +16,6 @@ import { DIAS_POR_CANTIDAD, DIAS_SEMANA, diaSemanaCorto, GRUPOS, kg, nombreGrupo
 const PESTANAS = [
   { valor: 'rutinas', nombre: 'Rutinas' },
   { valor: 'ejercicios', nombre: 'Ejercicios' },
-];
-
-const TIPOS_EJERCICIO = [
-  { valor: 'compuesto', nombre: 'Compuesto', detalle: '2:00' },
-  { valor: 'aislado', nombre: 'Aislado', detalle: '1:15' },
 ];
 
 const MODOS_AGENDA = [
@@ -362,139 +358,6 @@ function Rutinas({ planes, ejercicios }) {
         {editor && <EditorPlan key={editor.id} plan={editor.plan} ejercicios={ejercicios} onListo={() => setEditor(null)} />}
       </Hoja>
     </>
-  );
-}
-
-function FormEjercicio({ ejercicio, grupoInicial = 'pecho', onListo }) {
-  const { avisar, refrescar } = useApp();
-  const [datos, setDatos] = useState(() => ({
-    nombre: ejercicio?.nombre ?? '',
-    grupo: ejercicio?.grupo ?? grupoInicial,
-    tipo: ejercicio?.tipo ?? 'compuesto',
-    reps_min: String(ejercicio?.reps_min ?? 8),
-    reps_max: String(ejercicio?.reps_max ?? 12),
-    equipo: ejercicio?.equipo ?? 'barra',
-    notas: ejercicio?.notas ?? '',
-  }));
-  const [enviando, setEnviando] = useState(false);
-  const cambiar = (campo) => (e) => setDatos((d) => ({ ...d, [campo]: e.target.value }));
-
-  const enviar = async (e) => {
-    e.preventDefault();
-    const cuerpo = {
-      nombre: datos.nombre,
-      grupo: datos.grupo,
-      tipo: datos.tipo,
-      reps_min: Number(datos.reps_min),
-      reps_max: Number(datos.reps_max),
-      equipo: datos.equipo,
-      notas: datos.notas || null,
-    };
-    setEnviando(true);
-    try {
-      await api(ejercicio ? `/ejercicios/${ejercicio.id}` : '/ejercicios', { method: ejercicio ? 'PATCH' : 'POST', body: cuerpo });
-      refrescar();
-      avisar('Ejercicio guardado');
-      onListo();
-    } catch (error) {
-      avisar(error.message);
-      setEnviando(false);
-    }
-  };
-
-  const archivar = async () => {
-    try {
-      await api(`/ejercicios/${ejercicio.id}`, { method: 'PATCH', body: { archivado: !ejercicio.archivado } });
-      refrescar();
-      avisar(ejercicio.archivado ? 'Ejercicio restaurado' : 'Ejercicio archivado');
-      onListo();
-    } catch (error) {
-      avisar(error.message);
-    }
-  };
-
-  const borrar = async () => {
-    try {
-      await api(`/ejercicios/${ejercicio.id}`, { method: 'DELETE' });
-      refrescar();
-      avisar('Ejercicio borrado');
-      onListo();
-    } catch (error) {
-      avisar(error.message);
-    }
-  };
-
-  return (
-    <form className="formulario" onSubmit={enviar}>
-      <label className="campo">
-        <span>Nombre</span>
-        <input value={datos.nombre} onChange={cambiar('nombre')} required maxLength={80} />
-      </label>
-      <div className="campos-en-fila">
-        <SelectorOpciones
-          etiqueta="Grupo muscular"
-          opciones={GRUPOS.map((g) => ({ ...g, icono: <IconoMusculo grupo={g.valor} tamano={19} conFondo /> }))}
-          valor={datos.grupo}
-          onCambio={(valor) => setDatos((d) => ({ ...d, grupo: valor }))}
-        />
-        <SelectorOpciones
-          etiqueta="Tipo"
-          opciones={TIPOS_EJERCICIO}
-          valor={datos.tipo}
-          onCambio={(valor) => setDatos((d) => ({ ...d, tipo: valor }))}
-        />
-        <div className="campo">
-          <span aria-hidden="true">Reps mínimas</span>
-          <Carrusel
-            etiqueta="Reps mínimas"
-            valor={Number(datos.reps_min)}
-            onCambiar={(n) => setDatos((d) => ({ ...d, reps_min: String(n) }))}
-            min={1}
-            max={Number(datos.reps_max)}
-          />
-        </div>
-        <div className="campo">
-          <span aria-hidden="true">Reps máximas</span>
-          <Carrusel
-            etiqueta="Reps máximas"
-            valor={Number(datos.reps_max)}
-            onCambiar={(n) => setDatos((d) => ({ ...d, reps_max: String(n) }))}
-            min={Number(datos.reps_min)}
-            max={50}
-          />
-        </div>
-      </div>
-      <div className="campo">
-        <SelectorOpciones
-          etiqueta="Con qué se hace"
-          opciones={OPCIONES_EQUIPO}
-          valor={datos.equipo}
-          onCambio={(valor) => setDatos((d) => ({ ...d, equipo: valor }))}
-        />
-        <p className="tenue">
-          Anotás {EQUIPOS[datos.equipo].anotas}. Al completar el rango sube {kg(EQUIPOS[datos.equipo].paso)} kg ({EQUIPOS[datos.equipo].salto}).
-        </p>
-      </div>
-      <label className="campo">
-        <span>Notas (técnica, máquina, agarre…)</span>
-        <input value={datos.notas} onChange={cambiar('notas')} maxLength={300} />
-      </label>
-      <button type="submit" className="boton boton--principal boton--ancho" disabled={enviando}>
-        {enviando ? 'Guardando…' : 'Guardar'}
-      </button>
-      {ejercicio && (
-        <div className="botonera">
-          <button type="button" className="boton" onClick={archivar}>
-            <Icono nombre={ejercicio.archivado ? 'restaurar' : 'archivar'} tamano={18} />
-            {ejercicio.archivado ? 'Restaurar' : 'Archivar'}
-          </button>
-          <button type="button" className="boton boton--peligro" onClick={borrar}>
-            <Icono nombre="borrar" tamano={18} />
-            Borrar
-          </button>
-        </div>
-      )}
-    </form>
   );
 }
 

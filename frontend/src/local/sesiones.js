@@ -110,24 +110,38 @@ export async function diaSugeridoCola(plan) {
   return (ultimoDia + 1) % plan.dias.length;
 }
 
-export async function historialEjercicio(ejercicioId) {
-  const todas = await listar('sesiones');
-  const relevantes = todas
-    .filter(
-      (s) =>
-        s.tipo_semana !== 'descarga' &&
-        s.series &&
-        s.series.some((ser) => ser.ejercicio_id === Number(ejercicioId)),
-    )
+/** Las últimas sesiones del ejercicio fuera de descargas, de la más nueva a la más vieja. */
+function historialDe(sesiones, ejercicioId) {
+  return sesiones
+    .filter((s) => s.tipo_semana !== 'descarga' && s.series?.some((ser) => ser.ejercicio_id === ejercicioId))
     .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id)
-    .slice(0, SESIONES_DE_HISTORIAL);
+    .slice(0, SESIONES_DE_HISTORIAL)
+    .map((s) => ({
+      fecha: s.fecha,
+      series: s.series
+        .filter((ser) => ser.ejercicio_id === ejercicioId)
+        .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0)),
+    }));
+}
 
-  return relevantes.map((s) => ({
-    fecha: s.fecha,
-    series: s.series
-      .filter((ser) => ser.ejercicio_id === Number(ejercicioId))
-      .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0)),
-  }));
+function itemDeEntrenamiento(ejercicio, series, semana, sesiones) {
+  const historial = historialDe(sesiones, ejercicio.id);
+  return {
+    ejercicio,
+    series,
+    ultima_vez: historial[0] || null,
+    sugerencia: sugerir(
+      ejercicio,
+      series,
+      semana,
+      historial.map((h) => h.series),
+    ),
+  };
+}
+
+/** Primero lo último que se entrenó y después lo nunca hecho, por nombre. */
+function porUltimaVez(a, b) {
+  return (b.ultima_vez?.fecha ?? '').localeCompare(a.ultima_vez?.fecha ?? '') || a.ejercicio.nombre.localeCompare(b.ejercicio.nombre);
 }
 
 export async function entrenamiento(diaOrden, planId = null) {
@@ -142,23 +156,17 @@ export async function entrenamiento(diaOrden, planId = null) {
   const dia = plan.dias[ordenNum];
   const semana = await tipoDeSemana(hoy());
 
-  const ejercicios = [];
-  for (const item of dia.ejercicios || []) {
-    const historial = await historialEjercicio(item.ejercicio.id);
-    const sugerencia = sugerir(
-      item.ejercicio,
-      item.series,
-      semana,
-      historial.map((h) => h.series),
-    );
+  const [banco, sesiones] = await Promise.all([listar('ejercicios'), listar('sesiones')]);
+  const delDia = new Set((dia.ejercicios || []).map((item) => item.ejercicio.id));
 
-    ejercicios.push({
-      ejercicio: item.ejercicio,
-      series: item.series,
-      ultima_vez: historial[0] || null,
-      sugerencia,
-    });
-  }
+  const ejercicios = (dia.ejercicios || []).map(({ ejercicio, series }) => ({
+    ...itemDeEntrenamiento(ejercicio, series, semana, sesiones),
+    // Van también los archivados: puede haber uno elegido en un entrenamiento en curso
+    reemplazos: banco
+      .filter((e) => e.grupo === ejercicio.grupo && !delDia.has(e.id))
+      .map((e) => itemDeEntrenamiento(e, series, semana, sesiones))
+      .sort(porUltimaVez),
+  }));
 
   return {
     plan_id: plan.id,
