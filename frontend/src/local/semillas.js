@@ -1,5 +1,5 @@
 import { agregar, guardar, leer, listar } from './db';
-import { esCorporal } from './equipos';
+import { esCorporal, normalizar } from './equipos';
 import { hoy, lunes } from './fechas';
 
 const C = 'compuesto';
@@ -48,6 +48,7 @@ export const EJERCICIOS_SEMILLA = {
   ],
   isquios: [
     ['Peso muerto rumano', C, 6, 10, 'barra'],
+    ['Peso muerto rumano con mancuernas', C, 8, 12, 'mancuerna'],
     ['Peso muerto', C, 5, 8, 'barra'],
     ['Hip thrust', C, 8, 12, 'barra'],
     ['Curl femoral', A, 10, 15, 'maquina'],
@@ -201,6 +202,30 @@ export const PLANES_SEMILLA = [
   },
 ];
 
+const MARCA_BANCO = 'banco';
+const VERSION_BANCO = 2;
+
+// Lo que se sumó al banco después de la primera versión, para las apps ya instaladas
+const AGREGADOS_AL_BANCO = [{ version: 2, grupo: 'isquios', nombre: 'Peso muerto rumano con mancuernas' }];
+
+function ejercicioSemilla(grupo, [nombre, tipo, reps_min, reps_max, equipo]) {
+  return { nombre, grupo, tipo, reps_min, reps_max, equipo, notas: null, archivado: esCorporal(nombre) };
+}
+
+/** Suma una sola vez los ejercicios nuevos del banco: si después se borran, no vuelven. */
+export async function actualizarBanco() {
+  const version = (await leer('perfil', MARCA_BANCO))?.version ?? 1;
+  if (version >= VERSION_BANCO) return;
+
+  const nombres = new Set((await listar('ejercicios')).map((e) => normalizar(e.nombre)));
+  for (const { grupo, nombre } of AGREGADOS_AL_BANCO.filter((a) => a.version > version)) {
+    if (nombres.has(normalizar(nombre))) continue;
+    const semilla = EJERCICIOS_SEMILLA[grupo].find(([n]) => n === nombre);
+    await agregar('ejercicios', ejercicioSemilla(grupo, semilla));
+  }
+  await guardar('perfil', { id: MARCA_BANCO, version: VERSION_BANCO });
+}
+
 export async function sembrarSiVacio() {
   const existentes = await listar('ejercicios');
   if (existentes.length > 0) return;
@@ -217,9 +242,9 @@ export async function sembrarSiVacio() {
 
   const mapaPorNombre = {};
   for (const [grupo, lista] of Object.entries(EJERCICIOS_SEMILLA)) {
-    for (const [nombre, tipo, reps_min, reps_max, equipo] of lista) {
-      const ejercicio = { nombre, grupo, tipo, reps_min, reps_max, equipo, notas: null, archivado: esCorporal(nombre) };
-      mapaPorNombre[nombre] = { ...ejercicio, id: await agregar('ejercicios', ejercicio) };
+    for (const semilla of lista) {
+      const ejercicio = ejercicioSemilla(grupo, semilla);
+      mapaPorNombre[ejercicio.nombre] = { ...ejercicio, id: await agregar('ejercicios', ejercicio) };
     }
   }
 

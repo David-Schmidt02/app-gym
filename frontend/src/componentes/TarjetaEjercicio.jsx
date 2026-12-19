@@ -31,8 +31,9 @@ function Sugerencia({ sugerencia }) {
 /**
  * Un ejercicio del entrenamiento: lo de la vez pasada, la sugerencia y una fila por serie.
  * `filas`: [{ peso, reps, hecha }] con peso y reps como texto, igual que en el borrador guardado.
+ * `original` es el de la rutina cuando hoy se hace otro en su lugar; `previos`, las series ya hechas con los anteriores.
  */
-export default function TarjetaEjercicio({ item, filas, onCambiar, onMarcar, onSumar, onQuitar }) {
+export default function TarjetaEjercicio({ item, filas, previos, original, onCambiar, onMarcar, onSumar, onQuitar, onAbrirReemplazos, onVolver }) {
   const { ejercicio, ultima_vez: ultima, sugerencia } = item;
   const hechas = filas.filter((f) => f.hecha).length;
   const pesoInicial = sugerencia.peso_kg ?? (ejercicio.tipo === 'compuesto' ? 20 : 5);
@@ -49,7 +50,30 @@ export default function TarjetaEjercicio({ item, filas, onCambiar, onMarcar, onS
         <span className="tenue">
           {nombreGrupo(ejercicio.grupo)} · {hechas}/{filas.length}
         </span>
+        {hechas < filas.length && (
+          <button type="button" className="boton-icono ejercicio__girar" onClick={onAbrirReemplazos} aria-label={`Reemplazar ${ejercicio.nombre} por hoy`} data-foco>
+            <Icono nombre="reemplazar" tamano={20} />
+          </button>
+        )}
       </header>
+      {original && (
+        <p className="ejercicio__reemplazo">
+          <span>
+            En lugar de <strong>{original.nombre}</strong>
+          </span>
+          {hechas < filas.length && (
+            <button type="button" className="enlace-boton" onClick={onVolver}>
+              Volver
+            </button>
+          )}
+        </p>
+      )}
+      {previos.map((previo) => (
+        <p key={previo.ejercicio.id} className="ejercicio__ultima">
+          <span className="tenue">Ya hiciste {previo.ejercicio.nombre}:</span>{' '}
+          <span className="cifra">{resumirSeries(previo.filas.map((f) => ({ peso_kg: parsearNumero(f.peso), reps: Number(f.reps) })))}</span>
+        </p>
+      ))}
       <p className="ejercicio__ultima">
         {ultima ? (
           <>

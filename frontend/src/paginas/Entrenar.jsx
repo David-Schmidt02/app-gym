@@ -2,11 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import Descanso from '../componentes/Descanso';
 import Estado from '../componentes/Estado';
-import TarjetaEjercicio from '../componentes/TarjetaEjercicio';
+import FormEjercicio from '../componentes/FormEjercicio';
+import Hoja from '../componentes/Hoja';
+import LugarEjercicio from '../componentes/LugarEjercicio';
 import { useApp } from '../estado/contextos';
 import { useApi } from '../estado/useApi';
 import { api } from '../lib/api';
 import { hoyIso, kg, parsearNumero, SEMANAS } from '../lib/formato';
+import { filasIniciales, lugarDe, opcionesDelLugar, reemplazar } from '../lib/reemplazos';
 
 const CLAVE_BORRADORES = 'gym.borradores';
 const DESCANSO_SEGUNDOS = { compuesto: 120, aislado: 75 };
@@ -40,16 +43,12 @@ const borradores = {
   },
 };
 
-function filasIniciales(item) {
-  const peso = item.sugerencia.peso_kg ?? item.ultima_vez?.series.at(-1)?.peso_kg;
-  return Array.from({ length: item.sugerencia.series }, () => ({ peso: peso === undefined || peso === null ? '' : kg(peso), reps: '', hecha: false }));
-}
-
 function borradorNuevo(datos) {
   return {
     fecha: hoyIso(),
     notas: '',
     filas: Object.fromEntries(datos.ejercicios.map((item) => [item.ejercicio.id, filasIniciales(item)])),
+    cambios: {},
   };
 }
 
@@ -61,6 +60,7 @@ function Sesion({ datos, plan }) {
   const [descanso, setDescanso] = useState(null);
   const [descartando, setDescartando] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  const [grupoNuevo, setGrupoNuevo] = useState(null);
 
   useEffect(() => borradores.guardar(clave, estado), [clave, estado]);
 
@@ -81,11 +81,13 @@ function Sesion({ datos, plan }) {
     }
   };
 
+  const lugares = datos.ejercicios.map((item) => ({ item, ...lugarDe(estado, item) }));
+
   const terminar = async () => {
-    const series = datos.ejercicios.flatMap((item) =>
-      (estado.filas[item.ejercicio.id] ?? [])
-        .filter((f) => f.hecha)
-        .map((f) => ({ ejercicio_id: item.ejercicio.id, peso_kg: parsearNumero(f.peso), reps: Number(f.reps) })),
+    const series = lugares.flatMap(({ actual, filas, previos }) =>
+      [...previos, { ejercicio: actual.ejercicio, filas }].flatMap(({ ejercicio, filas: propias }) =>
+        propias.filter((f) => f.hecha).map((f) => ({ ejercicio_id: ejercicio.id, peso_kg: parsearNumero(f.peso), reps: Number(f.reps) })),
+      ),
     );
     if (!series.length) {
       avisar('Marcá al menos una serie hecha');
@@ -120,14 +122,11 @@ function Sesion({ datos, plan }) {
     setDescanso(null);
   };
 
-  const todasLasFilas = Object.values(estado.filas).flat();
+  const todasLasFilas = lugares.flatMap(({ filas, previos }) => [...previos.flatMap((p) => p.filas), ...filas]);
   const seriesHechas = todasLasFilas.filter((f) => f.hecha);
   const hechas = seriesHechas.length;
   const seriesTotales = todasLasFilas.length;
-  const ejerciciosCompletos = datos.ejercicios.filter((item) => {
-    const filas = estado.filas[item.ejercicio.id] ?? [];
-    return filas.length > 0 && filas.every((f) => f.hecha);
-  }).length;
+  const ejerciciosCompletos = lugares.filter(({ filas }) => filas.length > 0 && filas.every((f) => f.hecha)).length;
   const volumenHoy = seriesHechas.reduce((suma, f) => suma + (parsearNumero(f.peso) ?? 0) * (Number(f.reps) || 0), 0);
   const porcentaje = seriesTotales > 0 ? Math.round((hechas / seriesTotales) * 100) : 0;
   const semana = SEMANAS[datos.tipo_semana];
@@ -156,15 +155,18 @@ function Sesion({ datos, plan }) {
 
       <div className="entrenar-tablero">
         <div className="entrenar-ejercicios">
-          {datos.ejercicios.map((item) => {
-            const id = item.ejercicio.id;
+          {lugares.map(({ item, ...lugar }) => {
+            const id = lugar.actual.ejercicio.id;
             return (
-              <TarjetaEjercicio
-                key={id}
+              <LugarEjercicio
+                key={item.ejercicio.id}
                 item={item}
-                filas={estado.filas[id] ?? []}
+                lugar={lugar}
+                opciones={opcionesDelLugar(estado, datos.ejercicios, item)}
+                onReemplazar={(elegido) => setEstado((previo) => reemplazar(previo, item, elegido))}
+                onCrear={() => setGrupoNuevo(item.ejercicio.grupo)}
                 onCambiar={(i, cambio) => cambiarFilas(id, (filas) => filas.map((f, j) => (j === i ? { ...f, ...cambio } : f)))}
-                onMarcar={(i) => marcar(item, i)}
+                onMarcar={(i) => marcar(lugar.actual, i)}
                 onSumar={() => cambiarFilas(id, (filas) => [...filas, { peso: filas.at(-1)?.peso ?? '', reps: '', hecha: false }])}
                 onQuitar={() => cambiarFilas(id, (filas) => filas.slice(0, -1))}
               />
@@ -224,6 +226,10 @@ function Sesion({ datos, plan }) {
           )}
         </aside>
       </div>
+
+      <Hoja titulo="Nuevo ejercicio" abierta={grupoNuevo !== null} onCerrar={() => setGrupoNuevo(null)}>
+        {grupoNuevo && <FormEjercicio grupoInicial={grupoNuevo} onListo={() => setGrupoNuevo(null)} />}
+      </Hoja>
 
       {descanso && (
         <Descanso

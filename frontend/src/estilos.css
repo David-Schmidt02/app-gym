@@ -1683,11 +1683,37 @@ a.chip {
 /* ---------- Entrenamiento ---------- */
 
 .ejercicio__cabecera {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 12px;
+}
+
+.ejercicio__girar {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  background: var(--papel);
+}
+
+.ejercicio__girar:hover {
+  background: var(--acento-suave);
+  color: var(--acento);
+}
+
+.ejercicio .renglon__titulo {
+  white-space: normal;
+}
+
+.ejercicio__reemplazo {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 4px 12px;
+  padding: 8px 12px;
+  border-radius: var(--radio-control);
+  background: var(--acento-suave);
+  font-size: 14.5px;
 }
 
 .ejercicio__cabecera .tenue {

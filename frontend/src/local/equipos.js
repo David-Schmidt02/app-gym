@@ -15,7 +15,7 @@ export const OPCIONES_EQUIPO = Object.entries(EQUIPOS).map(([valor, e]) => ({ va
 
 export const pasoDe = (ejercicio) => EQUIPOS[ejercicio.equipo]?.paso ?? EQUIPOS.barra.paso;
 
-const normalizar = (texto) => texto.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+export const normalizar = (texto) => texto.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 // Ejercicios con el peso del cuerpo: hoy no se hacen, así que se archivan al migrar (siguen en el historial)
 const CORPORALES = ['dominadas', 'fondos en paralelas', 'fondos entre bancos', 'elevacion de piernas colgado', 'rueda abdominal'];
