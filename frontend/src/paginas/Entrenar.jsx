@@ -7,15 +7,16 @@ import Hoja from '../componentes/Hoja';
 import LugarEjercicio from '../componentes/LugarEjercicio';
 import { useApp } from '../estado/contextos';
 import { useApi } from '../estado/useApi';
+import { usePantallaEncendida } from '../estado/usePantallaEncendida';
 import { api } from '../lib/api';
+import { avisarFinDescanso, cancelarAviso } from '../lib/avisos';
+import { calentamientosDelDia } from '../lib/calentamiento';
+import { descansoVigente, extenderDescanso, nuevoDescanso } from '../lib/descanso';
 import { hoyIso, kg, parsearNumero, SEMANAS } from '../lib/formato';
 import { filasIniciales, lugarDe, opcionesDelLugar, reemplazar } from '../lib/reemplazos';
 
 const CLAVE_BORRADORES = 'gym.borradores';
 const DESCANSO_SEGUNDOS = { compuesto: 120, aislado: 75 };
-
-/** Instante (ms) en que termina un descanso que empieza ahora. */
-const finDeDescanso = (segundos) => Date.now() + segundos * 1000;
 
 /**
  * Los entrenamientos en curso viven en el teléfono hasta terminarlos, uno por día de la rutina:
@@ -49,20 +50,38 @@ function borradorNuevo(datos) {
     notas: '',
     filas: Object.fromEntries(datos.ejercicios.map((item) => [item.ejercicio.id, filasIniciales(item)])),
     cambios: {},
+    calentamiento: {},
+    descanso: null,
   };
+}
+
+function borradorGuardado(clave) {
+  const guardado = borradores.leer(clave);
+  return guardado && { ...guardado, descanso: descansoVigente(guardado.descanso) };
 }
 
 function Sesion({ datos, plan }) {
   const { avisar, refrescar } = useApp();
   const navegar = useNavigate();
   const clave = `${datos.plan_id}:${datos.dia_orden}`;
-  const [estado, setEstado] = useState(() => borradores.leer(clave) ?? borradorNuevo(datos));
-  const [descanso, setDescanso] = useState(null);
+  const [estado, setEstado] = useState(() => borradorGuardado(clave) ?? borradorNuevo(datos));
+  const { descanso } = estado;
   const [descartando, setDescartando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [grupoNuevo, setGrupoNuevo] = useState(null);
 
   useEffect(() => borradores.guardar(clave, estado), [clave, estado]);
+  usePantallaEncendida();
+
+  const lugares = datos.ejercicios.map((item) => ({ item, ...lugarDe(estado, item) }));
+  const calentamientos = calentamientosDelDia(lugares);
+
+  /** `siguiente` es el ejercicio de la próxima serie, para la notificación. */
+  const descansar = (nuevo, siguiente) => {
+    setEstado((previo) => ({ ...previo, descanso: nuevo && { ...nuevo, siguiente } }));
+    if (nuevo) avisarFinDescanso(nuevo.hasta, siguiente);
+    else cancelarAviso();
+  };
 
   const cambiarFilas = useCallback((ejercicioId, cambio) => {
     setEstado((previo) => ({ ...previo, filas: { ...previo.filas, [ejercicioId]: cambio(previo.filas[ejercicioId] ?? []) } }));
@@ -75,13 +94,18 @@ function Sesion({ datos, plan }) {
       return;
     }
     cambiarFilas(item.ejercicio.id, (filas) => filas.map((f, j) => (j === i ? { ...f, hecha: !f.hecha } : f)));
-    if (!fila.hecha) {
-      const total = DESCANSO_SEGUNDOS[item.ejercicio.tipo];
-      setDescanso({ hasta: finDeDescanso(total), total });
-    }
+    if (fila.hecha) return;
+    const esEste = ({ actual }) => actual.ejercicio.id === item.ejercicio.id;
+    // Primero lo que falta de este ejercicio; después, en el orden del día
+    const siguiente = [...lugares.filter(esEste), ...lugares].find((lugar) => lugar.filas.some((f, j) => !f.hecha && !(esEste(lugar) && j === i)));
+    descansar(siguiente ? nuevoDescanso(DESCANSO_SEGUNDOS[item.ejercicio.tipo]) : null, siguiente?.actual.ejercicio.nombre);
   };
 
-  const lugares = datos.ejercicios.map((item) => ({ item, ...lugarDe(estado, item) }));
+  const calentar = (id, i) =>
+    setEstado((previo) => {
+      const hechas = previo.calentamiento?.[id] ?? [];
+      return { ...previo, calentamiento: { ...previo.calentamiento, [id]: hechas.includes(i) ? hechas.filter((j) => j !== i) : [...hechas, i] } };
+    });
 
   const terminar = async () => {
     const series = lugares.flatMap(({ actual, filas, previos }) =>
@@ -107,6 +131,7 @@ function Sesion({ datos, plan }) {
         },
       });
       borradores.guardar(clave, null);
+      cancelarAviso();
       refrescar();
       avisar('¡Entrenamiento guardado!');
       navegar(`/historial/${sesion.id}`, { replace: true });
@@ -119,7 +144,7 @@ function Sesion({ datos, plan }) {
   const descartar = () => {
     setEstado(borradorNuevo(datos));
     setDescartando(false);
-    setDescanso(null);
+    cancelarAviso();
   };
 
   const todasLasFilas = lugares.flatMap(({ filas, previos }) => [...previos.flatMap((p) => p.filas), ...filas]);
@@ -166,7 +191,9 @@ function Sesion({ datos, plan }) {
                 onReemplazar={(elegido) => setEstado((previo) => reemplazar(previo, item, elegido))}
                 onCrear={() => setGrupoNuevo(item.ejercicio.grupo)}
                 onCambiar={(i, cambio) => cambiarFilas(id, (filas) => filas.map((f, j) => (j === i ? { ...f, ...cambio } : f)))}
+                calentamiento={(calentamientos[id] ?? []).map((s, i) => ({ ...s, hecha: estado.calentamiento?.[id]?.includes(i) ?? false }))}
                 onMarcar={(i) => marcar(lugar.actual, i)}
+                onCalentar={(i) => calentar(id, i)}
                 onSumar={() => cambiarFilas(id, (filas) => [...filas, { peso: filas.at(-1)?.peso ?? '', reps: '', hecha: false }])}
                 onQuitar={() => cambiarFilas(id, (filas) => filas.slice(0, -1))}
               />
@@ -236,8 +263,8 @@ function Sesion({ datos, plan }) {
           key={descanso.hasta - descanso.total * 1000}
           hasta={descanso.hasta}
           total={descanso.total}
-          onSumar={() => setDescanso((d) => ({ hasta: Math.max(d.hasta, Date.now()) + 15_000, total: d.total + 15 }))}
-          onCerrar={() => setDescanso(null)}
+          onSumar={() => descansar(extenderDescanso(descanso, 15), descanso.siguiente)}
+          onCerrar={() => descansar(null)}
         />
       )}
     </>

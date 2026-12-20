@@ -1781,6 +1781,22 @@ a.chip {
   color: var(--tinta-2);
 }
 
+.calentamiento {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-2);
+  font-size: 14.5px;
+}
+
+.calentamiento__rotulo {
+  flex-basis: 100%;
+}
+
+.calentamiento .chip {
+  --chip: var(--verde);
+}
+
 .series {
   display: flex;
   flex-direction: column;
@@ -2012,6 +2028,11 @@ a.chip {
 .descanso.es-listo {
   background: var(--verde);
   animation: latido-descanso 0.6s ease-in-out 3 alternate;
+}
+
+.descanso.es-pasado {
+  background: var(--ambar-texto);
+  animation: none;
 }
 
 @keyframes latido-descanso {

@@ -1,6 +1,6 @@
 # Gym · desarrollo (Android)
 
-> **Versión** 1.6.0 · **Última actualización** 2026-12-19
+> **Versión** 1.7.0 · **Última actualización** 2026-12-19
 
 La presentación y las capturas están en el [README](../README.md). Esta rama (`mobile-nativo`) es la app Android local-first; la versión web con backend está en [`main`](https://github.com/David-Schmidt02/app-gym/blob/main/docs/DESARROLLO.md).
 
@@ -52,6 +52,10 @@ Las bajadas (descarga y estancamiento) van al valor cargable más cercano con el
 
 **Reemplazos del día** (`frontend/src/lib/reemplazos.js`). Viven en el borrador del entrenamiento, no en la rutina: cada lugar del día recuerda qué ejercicios pasaron por él. Al terminar, cada serie se guarda con el ejercicio que se hizo, así cada uno mantiene su propio historial y progresión.
 
+**Descanso** (`frontend/src/lib/descanso.js` y `avisos.js`). Vive en el borrador, así que sigue al cerrar la app. Al arrancar se programa una notificación para un segundo después del final: con la app a la vista, la pantalla la cancela y vibra; con el teléfono bloqueado, suena. El permiso se pide una sola vez, al marcar la primera serie; si se rechaza, queda la cuenta en pantalla. A los 5 segundos del cero la cuenta sigue para arriba, en ámbar.
+
+**Calentamiento y discos** (`calentamiento.js` y `discos.js`, en `frontend/src/lib/`). El primer compuesto de cada grupo muscular propone 50 % × 8 y 75 % × 4, en valores cargables. Esas series se marcan pero no se guardan ni cuentan para la progresión. Los discos por lado salen del peso anotado, que en barra no incluye la barra.
+
 **Ciclo** (`frontend/src/local/ciclo.js`). Semana 0 de adaptación y después bloques de 5 semanas: 4 de progresión y la 5.ª de descarga. Cada lunes avanza una semana. Cada entrenamiento guarda el tipo de semana de su fecha; las descargas no cuentan para la progresión.
 
 **Rutinas de arranque** (`frontend/src/local/semillas.js`, se cargan automáticamente al primer inicio): Fase 1 de 2 días (cuerpo completo A/B, activa), Fase 2 de 3 días (A/B/C) y Fase 3 de 4 días (Torso/Pierna). El progreso es por ejercicio, así que al cambiar de rutina cada uno sigue desde donde quedó.
@@ -86,6 +90,7 @@ docs/capturas/      capturas del README
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| 1.7.0 | 2026-12-19 | Entrenar acompaña más: notificación de fin del descanso con la pantalla bloqueada, cuenta para arriba en ámbar si la serie se demora, pantalla encendida, series de calentamiento y discos por lado. El descanso sigue al cerrar la app. Permisos nuevos: notificaciones, vibración y alarma exacta. |
 | 1.6.0 | 2026-12-19 | Entrenar permite reemplazar un ejercicio por otro del mismo grupo muscular, solo por ese día: la tarjeta gira, se conservan las series hechas y el otro toma las que faltan, con su propia sugerencia. El banco suma «Peso muerto rumano con mancuernas», también en las apps instaladas. |
 | 1.5.1 | 2026-12-10 | El carrusel de peso (Entrenar y corrección de entrenamientos) avanza con el paso del equipo del ejercicio: 5 kg, o 2,5 en mancuerna. Desde un peso viejo fuera de esa escala, el carrusel y la sugerencia de subir van al siguiente valor cargable. `mobile-nativo` pasa a ser la rama por defecto del repo: los enlaces del README a la versión web apuntan a `main` (`/tree/main`). |
 | 1.5.0 | 2026-12-10 | Cada ejercicio dice con qué se hace (barra, mancuerna, polea o máquina) y eso fija de a cuánto sube: 5 kg, o 2,5 en mancuerna. Reemplaza al incremento editable. La descarga y el ajuste por estancamiento redondean al valor cargable más cercano y bajan al menos un escalón. Los ejercicios existentes se migran solos según el nombre (también al restaurar un respaldo viejo) y los de peso corporal quedan archivados. Progreso elige el ejercicio con chips de los ya entrenados, en el orden del desplegable, y el mismo filtro por grupo muscular que Rutina → Ejercicios (`FiltroGrupos`). Progreso e Historial se cambian con pestañas como las de Rutina, que son rutas (`PestanasProgreso`); en el celular, las pestañas de una sección van en su propio renglón a todo el ancho. Progreso, Historial, Cuerpo y Rutina ya no muestran el título de la sección (queda solo para lectores de pantalla): la cabecera son las pestañas o la acción. En escritorio, las tarjetas de una misma fila de Hoy y de Ajustes terminan a la misma altura, y la guía del peso sugerido va abajo a todo el ancho. |

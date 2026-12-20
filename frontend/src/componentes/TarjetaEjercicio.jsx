@@ -1,3 +1,4 @@
+import { discosPorLado } from '../lib/discos';
 import { fechaConDia, kg, nombreGrupo, parsearNumero, rangoReps, resumirSeries } from '../lib/formato';
 import { pasoDe } from '../local/equipos';
 import Carrusel from './Carrusel';
@@ -31,11 +32,13 @@ function Sugerencia({ sugerencia }) {
 /**
  * Un ejercicio del entrenamiento: lo de la vez pasada, la sugerencia y una fila por serie.
  * `filas`: [{ peso, reps, hecha }] con peso y reps como texto, igual que en el borrador guardado.
+ * `calentamiento`: [{ peso_kg, reps, hecha }], series livianas que no se guardan.
  * `original` es el de la rutina cuando hoy se hace otro en su lugar; `previos`, las series ya hechas con los anteriores.
  */
-export default function TarjetaEjercicio({ item, filas, previos, original, onCambiar, onMarcar, onSumar, onQuitar, onAbrirReemplazos, onVolver }) {
+export default function TarjetaEjercicio({ item, filas, previos, original, calentamiento, onCambiar, onMarcar, onCalentar, onSumar, onQuitar, onAbrirReemplazos, onVolver }) {
   const { ejercicio, ultima_vez: ultima, sugerencia } = item;
   const hechas = filas.filter((f) => f.hecha).length;
+  const discos = discosPorLado(ejercicio, parsearNumero(filas.find((f) => !f.hecha)?.peso));
   const pesoInicial = sugerencia.peso_kg ?? (ejercicio.tipo === 'compuesto' ? 20 : 5);
   // Con el mismo peso, la meta es una rep más que la vez pasada en esa serie
   const repsIniciales = (i) => {
@@ -85,6 +88,22 @@ export default function TarjetaEjercicio({ item, filas, previos, original, onCam
       </p>
       <Sugerencia sugerencia={sugerencia} />
       {ejercicio.notas && <p className="ejercicio__notas">{ejercicio.notas}</p>}
+      {calentamiento.length > 0 && (
+        <div className="calentamiento" role="group" aria-label="Calentamiento">
+          <span className="tenue calentamiento__rotulo">Calentamiento, no se guarda:</span>
+          {calentamiento.map((serie, i) => (
+            <button key={serie.reps} type="button" className="chip chip--chico cifra" aria-pressed={serie.hecha} onClick={() => onCalentar(i)}>
+              {serie.hecha && <Icono nombre="listo" tamano={14} grosor={2.6} />}
+              {kg(serie.peso_kg)} kg × {serie.reps}
+            </button>
+          ))}
+        </div>
+      )}
+      {discos && (
+        <p className="ejercicio__ultima">
+          <span className="tenue">Discos por lado:</span> <span className="cifra">{discos.map(kg).join(' + ')} kg</span>
+        </p>
+      )}
       <ol className="series">
         {filas.map((fila, i) => (
           <li key={i} className={`serie-fila${fila.hecha ? ' es-hecha' : ''}`}>
