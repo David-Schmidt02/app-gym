@@ -1,6 +1,6 @@
 # Gym · desarrollo (Android)
 
-> **Versión** 1.9.0 · **Última actualización** 2026-12-19
+> **Versión** 1.9.1 · **Última actualización** 2026-12-19
 
 La presentación y las capturas están en el [README](../README.md). Esta rama (`mobile-nativo`) es la app Android local-first; la versión web con backend está en [`main`](https://github.com/David-Schmidt02/app-gym/blob/main/docs/DESARROLLO.md).
 
@@ -92,6 +92,7 @@ docs/capturas/      capturas del README
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| 1.9.1 | 2026-12-19 | Capturas del README actualizadas a la interfaz de la 1.9.0. Sin cambios en la app. |
 | 1.9.0 | 2026-12-19 | Hoy junta ciclo y semana; cada día se abre en una hoja y restaurar se puede deshacer. Rutina se elige de un selector y muestra un día por vez. El botón central vuelve al entrenamiento empezado. Se cambia de sección deslizando. «Atrás» en Android cierra lo abierto. Cada pantalla recuerda sus filtros. |
 | 1.8.0 | 2026-12-19 | Rutina → Ejercicios muestra el banco en un carrusel por grupo muscular, con el dedo o con flechas. En Hoy, la tarjeta se da vuelta para entrenar otro día de la rutina, con la última vez de cada uno. Cuerpo, Progreso y Rutina, más limpios. Con una hoja abierta, la página de atrás no se desplaza. |
 | 1.7.0 | 2026-12-19 | Entrenar acompaña más: notificación de fin del descanso con la pantalla bloqueada, cuenta para arriba en ámbar si la serie se demora, pantalla encendida, calentamiento por ejercicio y discos por lado. El descanso sigue al cerrar la app. Permisos nuevos: notificaciones, vibración y alarma exacta. |
