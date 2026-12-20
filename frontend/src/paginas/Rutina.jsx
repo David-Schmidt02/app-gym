@@ -3,6 +3,7 @@ import Estado from '../componentes/Estado';
 import FiltroGrupos from '../componentes/FiltroGrupos';
 import Carrusel from '../componentes/Carrusel';
 import FormEjercicio from '../componentes/FormEjercicio';
+import GrupoEjercicios from '../componentes/GrupoEjercicios';
 import Hoja from '../componentes/Hoja';
 import Icono from '../componentes/Icono';
 import IconoMusculo from '../componentes/IconoMusculo';
@@ -361,6 +362,8 @@ function Rutinas({ planes, ejercicios }) {
   );
 }
 
+const nuevaHoja = (ejercicio, grupoInicial) => ({ id: Date.now(), ejercicio, grupoInicial });
+
 function Ejercicios({ ejercicios }) {
   const [hoja, setHoja] = useState(null);
   const [busqueda, setBusqueda] = useState('');
@@ -371,17 +374,16 @@ function Ejercicios({ ejercicios }) {
   const activos = ejercicios.filter((e) => !e.archivado && coincide(e));
   const archivados = ejercicios.filter((e) => e.archivado && coincide(e));
 
-  const renglon = (e, conGrupo = false) => (
+  const archivado = (e) => (
     <li key={e.id}>
-      <button type="button" className="renglon renglon--boton renglon--tabla renglon--ejercicio" onClick={() => setHoja({ id: Date.now(), ejercicio: e })}>
+      <button type="button" className="renglon renglon--boton renglon--tabla renglon--ejercicio" onClick={() => setHoja(nuevaHoja(e))}>
         <span className="renglon__texto">
-          <span className={`renglon__titulo${conGrupo ? ' renglon__titulo--icono' : ''}`}>
-            {conGrupo && <IconoMusculo grupo={e.grupo} tamano={18} conFondo />}
+          <span className="renglon__titulo renglon__titulo--icono">
+            <IconoMusculo grupo={e.grupo} tamano={18} conFondo />
             <span>{e.nombre}</span>
           </span>
           <span className="renglon__detalle cifra renglon__detalle--compacto">
-            {conGrupo ? `${nombreGrupo(e.grupo)} · ` : ''}
-            {EQUIPOS[e.equipo]?.nombre} · {rangoReps(e.reps_min, e.reps_max)} reps · +{kg(pasoDe(e))} kg
+            {nombreGrupo(e.grupo)} · {EQUIPOS[e.equipo]?.nombre} · {rangoReps(e.reps_min, e.reps_max)} reps · +{kg(pasoDe(e))} kg
           </span>
           {e.notas && <span className="renglon__detalle">{e.notas}</span>}
         </span>
@@ -395,28 +397,27 @@ function Ejercicios({ ejercicios }) {
 
   return (
     <>
-      <div className="barra-seccion">
-        <p className="intro">El rango de reps decide cuándo subir: al llegar al máximo en todas las series, la próxima vez sube un paso del equipo: 5 kg, o 2,5 en mancuerna.</p>
-        <button type="button" className="boton boton--principal boton--chico" onClick={() => setHoja({ id: Date.now(), ejercicio: null })}>
-          <Icono nombre="mas" tamano={18} />
-          Nuevo ejercicio
-        </button>
-      </div>
       <div className="libreta-controles">
-        <div className="buscador">
-          <Icono nombre="buscar" tamano={18} className="buscador__icono" />
-          <input
-            type="search"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar ejercicio…"
-            aria-label="Buscar ejercicio"
-          />
-          {busqueda && (
-            <button type="button" className="boton-icono buscador__limpiar" onClick={() => setBusqueda('')} aria-label="Limpiar búsqueda">
-              <Icono nombre="cerrar" tamano={16} />
-            </button>
-          )}
+        <div className="banco-busqueda">
+          <div className="buscador">
+            <Icono nombre="buscar" tamano={18} className="buscador__icono" />
+            <input
+              type="search"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar ejercicio…"
+              aria-label="Buscar ejercicio"
+            />
+            {busqueda && (
+              <button type="button" className="boton-icono buscador__limpiar" onClick={() => setBusqueda('')} aria-label="Limpiar búsqueda">
+                <Icono nombre="cerrar" tamano={16} />
+              </button>
+            )}
+          </div>
+          <button type="button" className="boton boton--principal" onClick={() => setHoja(nuevaHoja(null, grupoFiltro || undefined))} aria-label="Nuevo ejercicio">
+            <Icono nombre="mas" tamano={18} />
+            Nuevo
+          </button>
         </div>
         <FiltroGrupos valor={grupoFiltro} onCambio={setGrupoFiltro} />
       </div>
@@ -438,47 +439,26 @@ function Ejercicios({ ejercicios }) {
           )}
         </div>
       ) : (
-        <div className="grilla-tarjetas">
-          {GRUPOS.map((g) => {
-            const delGrupo = activos.filter((e) => e.grupo === g.valor);
-            if (!delGrupo.length) return null;
-            return (
-              <section key={g.valor} className="tarjeta">
-                <header className="tarjeta__cabecera">
-                  <h2 className="tarjeta__titulo tarjeta__titulo--icono">
-                    <IconoMusculo grupo={g.valor} tamano={21} conFondo className="insignia-musculo--mediana" />
-                    <span>
-                      {g.nombre} <span className="tenue">· {delGrupo.length}</span>
-                    </span>
-                  </h2>
-                  <button
-                    type="button"
-                    className="boton boton--chico"
-                    onClick={() => setHoja({ id: Date.now(), ejercicio: null, grupoInicial: g.valor })}
-                  >
-                    <Icono nombre="mas" tamano={16} /> Agregar
-                  </button>
-                </header>
-                <ul className="renglones">
-                  <li className="renglon renglon--ejercicio renglon--encabezado" aria-hidden="true">
-                    <span>Ejercicio</span>
-                    <span>Tipo</span>
-                    <span>Rango</span>
-                    <span>Subida</span>
-                    <span />
-                  </li>
-                  {delGrupo.map((e) => renglon(e))}
-                </ul>
-              </section>
-            );
-          })}
-        </div>
+        GRUPOS.map((g) => {
+          const delGrupo = activos.filter((e) => e.grupo === g.valor);
+          if (!delGrupo.length) return null;
+          return (
+            <GrupoEjercicios
+              key={g.valor}
+              grupo={g}
+              ejercicios={delGrupo}
+              enGrilla={Boolean(grupoFiltro || termino)}
+              onAbrir={(e) => setHoja(nuevaHoja(e))}
+              onAgregar={() => setHoja(nuevaHoja(null, g.valor))}
+            />
+          );
+        })
       )}
 
       {archivados.length > 0 && (
         <details className="tarjeta">
           <summary className="tarjeta__titulo">Archivados · {archivados.length}</summary>
-          <ul className="renglones es-archivada">{archivados.map((e) => renglon(e, true))}</ul>
+          <ul className="renglones es-archivada">{archivados.map(archivado)}</ul>
         </details>
       )}
       <Hoja titulo={hoja?.ejercicio ? hoja.ejercicio.nombre : 'Nuevo ejercicio'} abierta={Boolean(hoja)} onCerrar={() => setHoja(null)}>
