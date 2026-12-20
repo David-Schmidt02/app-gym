@@ -289,9 +289,6 @@ function Rutinas({ planes, ejercicios }) {
   return (
     <>
       <div className="barra-seccion">
-        <p className="intro">
-          El progreso se guarda por ejercicio: al cambiar de rutina, cada uno sigue desde donde quedó. Conviene cambiar al terminar una descarga.
-        </p>
         <button type="button" className="boton boton--principal boton--chico" onClick={() => setEditor({ id: Date.now(), plan: null })}>
           <Icono nombre="mas" tamano={18} />
           Nueva rutina

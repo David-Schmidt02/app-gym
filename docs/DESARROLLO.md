@@ -90,7 +90,7 @@ docs/capturas/      capturas del README
 
 | Versión | Fecha | Cambios |
 |---|---|---|
-| 1.8.0 | 2026-12-19 | Rutina → Ejercicios muestra el banco como un carrusel por grupo muscular, que se desliza con el dedo o con las flechas. Al filtrar o buscar, los ejercicios se ven todos juntos. Cada tarjeta dice el equipo, el rango y si lleva calentamiento. Sin el texto explicativo de arriba. |
+| 1.8.0 | 2026-12-19 | Rutina → Ejercicios muestra el banco en un carrusel por grupo muscular, con el dedo o con flechas. En Hoy, la tarjeta se da vuelta para entrenar otro día de la rutina, con la última vez de cada uno. Cuerpo, Progreso y Rutina, más limpios. Con una hoja abierta, la página de atrás no se desplaza. |
 | 1.7.0 | 2026-12-19 | Entrenar acompaña más: notificación de fin del descanso con la pantalla bloqueada, cuenta para arriba en ámbar si la serie se demora, pantalla encendida, calentamiento por ejercicio y discos por lado. El descanso sigue al cerrar la app. Permisos nuevos: notificaciones, vibración y alarma exacta. |
 | 1.6.0 | 2026-12-19 | Entrenar permite reemplazar un ejercicio por otro del mismo grupo muscular, solo por ese día: la tarjeta gira, se conservan las series hechas y el otro toma las que faltan, con su propia sugerencia. El banco suma «Peso muerto rumano con mancuernas», también en las apps instaladas. |
 | 1.5.1 | 2026-12-10 | El carrusel de peso (Entrenar y corrección de entrenamientos) avanza con el paso del equipo del ejercicio: 5 kg, o 2,5 en mancuerna. Desde un peso viejo fuera de esa escala, el carrusel y la sugerencia de subir van al siguiente valor cargable. `mobile-nativo` pasa a ser la rama por defecto del repo: los enlaces del README a la versión web apuntan a `main` (`/tree/main`). |

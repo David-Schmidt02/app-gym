@@ -110,6 +110,16 @@ export async function diaSugeridoCola(plan) {
   return (ultimoDia + 1) % plan.dias.length;
 }
 
+/** Fecha de la última sesión de cada día de la rutina, por orden de día. */
+export async function ultimaVezPorDia(plan) {
+  const fechas = {};
+  for (const s of await listar('sesiones')) {
+    if (s.plan_id !== plan.id || s.dia_orden === null || s.dia_orden === undefined) continue;
+    if (!fechas[s.dia_orden] || s.fecha > fechas[s.dia_orden]) fechas[s.dia_orden] = s.fecha;
+  }
+  return fechas;
+}
+
 /** Las últimas sesiones del ejercicio fuera de descargas, de la más nueva a la más vieja. */
 function historialDe(sesiones, ejercicioId) {
   return sesiones

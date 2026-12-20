@@ -201,7 +201,7 @@ export default function Progreso() {
       <Estado datos={ejercicios.datos} error={ejercicios.error} reintentar={ejercicios.reintentar}>
         {ejercicios.datos?.length === 0 && (
           <div className="tarjeta vacio">
-            <p>Todavía no hay entrenamientos guardados: los ejercicios que hagas van a aparecer acá.</p>
+            <p>Todavía no hay entrenamientos guardados.</p>
             <Link to="/entrenar" className="boton boton--principal">
               Empezar el primero
             </Link>

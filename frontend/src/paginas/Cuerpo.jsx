@@ -132,29 +132,40 @@ function ResumenMedidas({ medidas, elegida, mediciones, onElegir }) {
   );
 }
 
-function Medida({ medida, mediciones }) {
+/** El último valor con `accion` a su lado, y debajo la curva. */
+function Medida({ medida, mediciones, accion }) {
   const puntos = mediciones.filter((m) => m[medida.clave] !== null);
-  if (!puntos.length) return <p className="tenue">Todavía no anotaste {medida.nombre.toLowerCase()}.</p>;
+  if (!puntos.length) {
+    return (
+      <div className="medida-cabecera">
+        <p className="tenue">Todavía no anotaste {medida.nombre.toLowerCase()}.</p>
+        {accion}
+      </div>
+    );
+  }
   const primera = puntos[0];
   const ultima = puntos.at(-1);
   const anterior = puntos.at(-2);
 
   return (
     <>
-      <div className="titular">
-        <span className="titular__rotulo">
-          {medida.nombre} · {fechaConDia(ultima.fecha)}
-        </span>
-        <strong className="titular__valor">
-          {kg(ultima[medida.clave])} <small>{medida.unidad}</small>
-        </strong>
-        {anterior && (
-          <span className="tenue cifra">
-            {conSigno(ultima[medida.clave] - anterior[medida.clave])} desde la anterior · {conSigno(ultima[medida.clave] - primera[medida.clave])} desde el{' '}
-            {fechaCorta(primera.fecha)}
+      <div className="medida-cabecera">
+        <div className="titular">
+          <span className="titular__rotulo">
+            {medida.nombre} · {fechaConDia(ultima.fecha)}
           </span>
-        )}
+          <strong className="titular__valor">
+            {kg(ultima[medida.clave])} <small>{medida.unidad}</small>
+          </strong>
+        </div>
+        {accion}
       </div>
+      {anterior && (
+        <p className="medida-variacion tenue cifra">
+          {conSigno(ultima[medida.clave] - anterior[medida.clave])} desde la anterior · {conSigno(ultima[medida.clave] - primera[medida.clave])} desde el{' '}
+          {fechaCorta(primera.fecha)}
+        </p>
+      )}
       {puntos.length >= 2 ? (
         <Lineas
           puntos={puntos.map((m) => ({ ...m, valor: m[medida.clave], titulo: fechaConDia(m.fecha), nota: m.notas || undefined }))}
@@ -180,24 +191,27 @@ export default function Cuerpo() {
 
   return (
     <>
-      <header className="cabecera">
-        <h1 className="visualmente-oculto">Cuerpo</h1>
-        <button type="button" className="boton boton--principal boton--chico" onClick={() => setHoja({ id: Date.now() })}>
-          <Icono nombre="mas" tamano={18} />
-          Anotar
-        </button>
-      </header>
+      <h1 className="visualmente-oculto">Cuerpo</h1>
       <Estado datos={datos} error={error} reintentar={reintentar}>
         {datos && (
           <div className="dos-columnas pantalla">
             <div className="pila">
               <ResumenMedidas medidas={conDatos} elegida={elegida} mediciones={datos} onElegir={setMedida} />
               <section className="tarjeta">
-                <Medida medida={elegida} mediciones={datos} />
+                <Medida
+                  medida={elegida}
+                  mediciones={datos}
+                  accion={
+                    <button type="button" className="boton boton--principal boton--chico" onClick={() => setHoja({ id: Date.now() })}>
+                      <Icono nombre="mas" tamano={18} />
+                      Anotar
+                    </button>
+                  }
+                />
               </section>
             </div>
-            <div className="pila">
-              {datos.length > 0 ? (
+            {datos.length > 0 && (
+              <div className="pila">
                 <section className="tarjeta tarjeta--llena">
                   <header className="tarjeta__cabecera">
                     <h2 className="tarjeta__titulo">Anotaciones</h2>
@@ -231,15 +245,8 @@ export default function Cuerpo() {
                     })}
                   </ul>
                 </section>
-              ) : (
-                <div className="tarjeta vacio">
-                  <p>Registrá peso o medidas corporales para seguir la tendencia a lo largo de los bloques.</p>
-                  <button type="button" className="boton boton--principal" onClick={() => setHoja({ id: Date.now() })}>
-                    Cargar primera medición
-                  </button>
-                </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         )}
       </Estado>

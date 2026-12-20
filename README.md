@@ -27,7 +27,7 @@ Esta rama es la **app Android**: todo queda en el teléfono, anda sin señal en 
 
 ## Qué hace
 
-- **Hoy**: en qué semana del ciclo estás (adaptación, progresión o descarga), la semana con lo hecho y lo programado, y el entrenamiento que toca, listo para empezar. Si un día no podés, «Pasar a mañana» corre lo que sigue respetando los días de descanso.
+- **Hoy**: en qué semana del ciclo estás (adaptación, progresión o descarga), la semana con lo hecho y lo programado, y el entrenamiento que toca, listo para empezar. Si un día no podés, «Pasar a mañana» corre lo que sigue respetando los días de descanso. Si preferís otro día de la rutina, la tarjeta se da vuelta, ves cuándo hiciste cada uno y lo elegís para hoy.
 - **Entrenar**: cada ejercicio muestra lo que hiciste la vez pasada y la sugerencia de hoy con su motivo («Mismo peso: buscá sumar una rep»). Las series ya vienen con el peso; pesos y reps se ajustan deslizando el dedo sobre un carrusel, sin abrir el teclado. En los ejercicios que marques propone series de calentamiento, y en barra y máquina dice qué discos van de cada lado. Marcás la serie y arranca el descanso: se ve en todas las pestañas, avisa aunque el teléfono esté bloqueado y, si te pasás, cuenta para arriba en otro color. Si una máquina está ocupada, la tarjeta se da vuelta y elegís otro ejercicio del mismo grupo muscular, solo por ese día. Si cerrás la app a mitad de camino, lo anotado sigue ahí.
 - **Progreso**: por ejercicio, el récord de peso, el 1RM estimado y la curva de cada sesión, con las descargas marcadas. Desde ahí se corrige o se borra cualquier entrenamiento.
 - **Cuerpo**: peso, cintura, cadera, pecho, brazo y muslo, con la diferencia contra la anotación anterior y contra la primera, y la curva.
