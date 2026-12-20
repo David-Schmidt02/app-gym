@@ -297,6 +297,14 @@ describe('Local-First Engine Tests', () => {
       expect((await despacharApi('/hoy')).dia_sugerido).toBe(0);
     });
 
+    it('restaurar la semana se puede deshacer', async () => {
+      await armar([0, 2, 4]);
+      const cambiada = pendientes(await elegir(1));
+      const { ajustes_quitados: ajustes, ...restaurada } = await despacharApi('/agenda/semana', { method: 'DELETE' });
+      expect(pendientes(restaurada)).toEqual([['A', LUNES], ['B', '2026-12-16'], ['C', '2026-12-18']]);
+      expect(pendientes(await despacharApi('/agenda/semana', { method: 'PUT', body: { ajustes } }))).toEqual(cambiada);
+    });
+
     it('rechaza un día que la rutina no tiene', async () => {
       await armar([0, 3]);
       await expect(elegir(5)).rejects.toThrow('La rutina no tiene ese día');

@@ -8,38 +8,12 @@ import { useApp, useDescanso } from '../estado/contextos';
 import { useApi } from '../estado/useApi';
 import { usePantallaEncendida } from '../estado/usePantallaEncendida';
 import { api } from '../lib/api';
+import { borradores } from '../lib/borradores';
 import { nuevoDescanso } from '../lib/descanso';
 import { hoyIso, kg, parsearNumero, SEMANAS } from '../lib/formato';
 import { filasIniciales, lugarDe, opcionesDelLugar, reemplazar } from '../lib/reemplazos';
 
-const CLAVE_BORRADORES = 'gym.borradores';
 const DESCANSO_SEGUNDOS = { compuesto: 120, aislado: 75 };
-
-/**
- * Los entrenamientos en curso viven en el teléfono hasta terminarlos, uno por día de la rutina:
- * si se cierra la app o se mira otro día, cada uno sigue donde estaba. Los de otra fecha se descartan.
- */
-const borradores = {
-  todos: () => {
-    try {
-      const guardados = JSON.parse(localStorage.getItem(CLAVE_BORRADORES)) ?? {};
-      return Object.fromEntries(Object.entries(guardados).filter(([, b]) => b.fecha === hoyIso()));
-    } catch {
-      return {};
-    }
-  },
-  leer: (clave) => borradores.todos()[clave] ?? null,
-  guardar: (clave, valor) => {
-    const todos = borradores.todos();
-    if (valor) todos[clave] = valor;
-    else delete todos[clave];
-    try {
-      localStorage.setItem(CLAVE_BORRADORES, JSON.stringify(todos));
-    } catch {
-      // Sin storage el borrador dura lo que la pantalla
-    }
-  },
-};
 
 function borradorNuevo(datos) {
   return {
@@ -263,9 +237,10 @@ export default function Entrenar() {
   const entrenamiento = useApi(dia === undefined ? null : `/entrenar/${dia}`);
 
   if (dia === undefined) {
-    if (hoy.datos?.dia_sugerido !== null && hoy.datos?.dia_sugerido !== undefined) {
-      return <Navigate to={`/entrenar/${hoy.datos.dia_sugerido}`} replace />;
-    }
+    const enCurso = borradores.enCurso();
+    const { plan, dia_sugerido: sugerido = null } = hoy.datos ?? {};
+    const destino = enCurso && enCurso.planId === plan?.id && plan.dias[enCurso.dia] ? enCurso.dia : sugerido;
+    if (destino !== null) return <Navigate to={`/entrenar/${destino}`} replace />;
     if (hoy.datos) return <Navigate to="/rutina" replace />;
     return <Estado datos={null} error={hoy.error} reintentar={hoy.reintentar} />;
   }

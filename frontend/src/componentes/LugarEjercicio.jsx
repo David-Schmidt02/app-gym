@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAtras } from '../estado/useAtras';
 import { useGiro } from '../estado/useGiro';
 import ReemplazosEjercicio from './ReemplazosEjercicio';
 import TarjetaEjercicio from './TarjetaEjercicio';
@@ -7,6 +8,8 @@ import TarjetaEjercicio from './TarjetaEjercicio';
 export default function LugarEjercicio({ item, lugar, opciones, onReemplazar, onCrear, ...acciones }) {
   const [eligiendo, setEligiendo] = useState(false);
   const [ref, girar] = useGiro();
+  const cerrar = () => girar(() => setEligiendo(false));
+  useAtras(eligiendo, cerrar);
   const elegir = (opcion) =>
     girar(() => {
       onReemplazar(opcion);
@@ -22,7 +25,7 @@ export default function LugarEjercicio({ item, lugar, opciones, onReemplazar, on
           opciones={opciones}
           onElegir={elegir}
           onCrear={onCrear}
-          onCerrar={() => girar(() => setEligiendo(false))}
+          onCerrar={cerrar}
         />
       ) : (
         <TarjetaEjercicio

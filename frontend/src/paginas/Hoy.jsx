@@ -4,11 +4,12 @@ import CalendarioSemana from '../componentes/CalendarioSemana';
 import ElegirDia from '../componentes/ElegirDia';
 import Estado from '../componentes/Estado';
 import Icono from '../componentes/Icono';
-import TarjetaCiclo from '../componentes/TarjetaCiclo';
 import { useApp, useSesion } from '../estado/contextos';
 import { useApi } from '../estado/useApi';
+import { useAtras } from '../estado/useAtras';
 import { useGiro } from '../estado/useGiro';
 import { api } from '../lib/api';
+import { borradores } from '../lib/borradores';
 import { diaSemanaNombre, fechaConDia, kg, nombreGrupo, rangoReps } from '../lib/formato';
 
 function ListaDia({ dia }) {
@@ -48,6 +49,8 @@ function TarjetaHoy({ plan, orden, semana, ultimasVeces }) {
   const [enviando, setEnviando] = useState(false);
   const [eligiendo, setEligiendo] = useState(false);
   const [carta, girar] = useGiro();
+  const cancelarEleccion = () => girar(() => setEligiendo(false));
+  useAtras(eligiendo, cancelarEleccion);
 
   const estadoHoy = semana?.estado_hoy ?? 'libre';
   const celdaHoy = semana?.dias.find((d) => d.es_hoy) ?? null;
@@ -133,7 +136,7 @@ function TarjetaHoy({ plan, orden, semana, ultimasVeces }) {
           ultimasVeces={ultimasVeces}
           enviando={enviando}
           onElegir={elegir}
-          onCerrar={() => girar(() => setEligiendo(false))}
+          onCerrar={cancelarEleccion}
         />
       </section>
     );
@@ -189,6 +192,7 @@ function TarjetaHoy({ plan, orden, semana, ultimasVeces }) {
   }
 
   const dia = plan.dias[orden];
+  const enCurso = borradores.enCurso();
   return (
     <section ref={carta} className="tarjeta tarjeta--destacada tarjeta--llena" style={{ '--orden': 2 }}>
       <header className="tarjeta__cabecera">
@@ -232,7 +236,7 @@ function TarjetaHoy({ plan, orden, semana, ultimasVeces }) {
           )}
           <Link to={`/entrenar/${orden}`} className="boton boton--principal">
             <Icono nombre="empezar" tamano={18} />
-            Empezar
+            {enCurso?.planId === plan.id && enCurso.dia === orden ? 'Continuar' : 'Empezar'}
           </Link>
         </div>
       </header>
@@ -300,7 +304,15 @@ export default function Hoy() {
         {datos && (
           <div className="tablero pantalla">
             <div className="tablero__columna">
-              {datos.semana && <CalendarioSemana semana={datos.semana} style={{ '--orden': 1 }} />}
+              {datos.semana && (
+                <CalendarioSemana
+                  semana={datos.semana}
+                  ciclo={datos.ciclo}
+                  hechos={datos.sesiones_semana}
+                  previstos={datos.plan.dias.length}
+                  style={{ '--orden': 1 }}
+                />
+              )}
               {datos.plan && datos.dia_sugerido !== null ? (
                 <TarjetaHoy plan={datos.plan} orden={datos.dia_sugerido} semana={datos.semana} ultimasVeces={datos.ultimas_veces} />
               ) : (
@@ -313,9 +325,6 @@ export default function Hoy() {
               )}
             </div>
             <div className="tablero__columna">
-              <div className="tablero__celda" style={{ '--orden': 3 }}>
-                <TarjetaCiclo ciclo={datos.ciclo} sesionesSemana={datos.sesiones_semana} diasPorSemana={datos.plan?.dias.length} />
-              </div>
               <Ultimas />
             </div>
           </div>

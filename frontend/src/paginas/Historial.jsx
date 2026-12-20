@@ -1,10 +1,10 @@
-import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Estado from '../componentes/Estado';
 import Icono from '../componentes/Icono';
 import PestanasProgreso from '../componentes/PestanasProgreso';
 import { usePantallaAngosta } from '../estado/usePantallaAngosta';
 import { useApi } from '../estado/useApi';
+import { useRecordado } from '../estado/useRecordado';
 import { fechaConDia } from '../lib/formato';
 import SesionGuardada, { DetalleSesion } from './SesionGuardada';
 
@@ -24,7 +24,7 @@ function porMes(sesiones) {
 export default function Historial() {
   const { id } = useParams();
   const esEscritorio = !usePantallaAngosta(1100);
-  const [busqueda, setBusqueda] = useState('');
+  const [busqueda, setBusqueda] = useRecordado('historial.busqueda', '');
   const { datos, error, reintentar } = useApi(!esEscritorio && id ? null : '/sesiones?limite=200');
   const ejercicios = useApi(!esEscritorio && id ? null : '/ejercicios');
 

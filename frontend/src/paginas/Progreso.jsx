@@ -8,6 +8,7 @@ import Lineas from '../componentes/Lineas';
 import PestanasProgreso from '../componentes/PestanasProgreso';
 import { usePantallaAngosta } from '../estado/usePantallaAngosta';
 import { useApi } from '../estado/useApi';
+import { useRecordado } from '../estado/useRecordado';
 import { EQUIPOS, pasoDe } from '../local/equipos';
 import { fechaConDia, fechaCorta, GRUPOS, kg, nombreGrupo, rangoReps } from '../lib/formato';
 
@@ -27,7 +28,7 @@ function leerElegido() {
 
 /** Chips de los ejercicios ya entrenados, en el orden del desplegable, con el filtro por grupo de Rutina → Ejercicios. */
 function SelectorRealizados({ ejercicios, actual, onElegir }) {
-  const [grupo, setGrupo] = useState('');
+  const [grupo, setGrupo] = useRecordado('progreso.grupo', '');
   const grupos = GRUPOS.filter((g) => ejercicios.some((e) => e.grupo === g.valor));
   const visibles = ejercicios.filter((e) => !grupo || e.grupo === grupo);
 

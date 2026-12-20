@@ -1,4 +1,4 @@
-import { diaSugeridoAgenda, elegirDiaDeHoy, moverDiaAgenda, restaurarSemanaAgenda, semanaActual } from './agenda';
+import { diaSugeridoAgenda, elegirDiaDeHoy, reponerSemanaAgenda, moverDiaAgenda, restaurarSemanaAgenda, semanaActual } from './agenda';
 import { estadoCiclo, fijarCiclo } from './ciclo';
 import { exportarBase, guardar, importarBase, leer } from './db';
 import {
@@ -235,6 +235,9 @@ export async function despacharApi(ruta, { method = 'GET', body } = {}) {
     }
     if (method === 'PUT' && id === 'hoy') {
       return await elegirDiaDeHoy(plan, body.dia_orden);
+    }
+    if (method === 'PUT' && id === 'semana') {
+      return await reponerSemanaAgenda(plan, body.ajustes);
     }
     if (method === 'DELETE' && id === 'semana') {
       return await restaurarSemanaAgenda(plan);

@@ -10,6 +10,7 @@ import IconoMusculo from '../componentes/IconoMusculo';
 import { SelectorEjercicio, SelectorOpciones } from '../componentes/Selectores';
 import { useApp } from '../estado/contextos';
 import { useApi } from '../estado/useApi';
+import { useRecordado } from '../estado/useRecordado';
 import { api } from '../lib/api';
 import { EQUIPOS, OPCIONES_EQUIPO, pasoDe } from '../local/equipos';
 import { DIAS_POR_CANTIDAD, DIAS_SEMANA, diaSemanaCorto, GRUPOS, kg, nombreGrupo, rangoReps } from '../lib/formato';
@@ -363,8 +364,8 @@ const nuevaHoja = (ejercicio, grupoInicial) => ({ id: Date.now(), ejercicio, gru
 
 function Ejercicios({ ejercicios }) {
   const [hoja, setHoja] = useState(null);
-  const [busqueda, setBusqueda] = useState('');
-  const [grupoFiltro, setGrupoFiltro] = useState('');
+  const [busqueda, setBusqueda] = useRecordado('rutina.busqueda', '');
+  const [grupoFiltro, setGrupoFiltro] = useRecordado('rutina.grupo', '');
 
   const termino = busqueda.trim().toLowerCase();
   const coincide = (e) => (!grupoFiltro || e.grupo === grupoFiltro) && (!termino || e.nombre.toLowerCase().includes(termino));
@@ -466,7 +467,7 @@ function Ejercicios({ ejercicios }) {
 }
 
 export default function Rutina() {
-  const [pestana, setPestana] = useState('rutinas');
+  const [pestana, setPestana] = useRecordado('rutina.pestana', 'rutinas');
   const planes = useApi('/planes');
   const ejercicios = useApi('/ejercicios');
   const listos = planes.datos && ejercicios.datos;

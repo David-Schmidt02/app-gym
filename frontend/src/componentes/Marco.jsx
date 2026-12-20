@@ -1,6 +1,8 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useDescanso, useSesion } from '../estado/contextos';
 import { TEMAS, useTema } from '../estado/tema';
+import { useDeslizar } from '../estado/useDeslizar';
+import { borradores } from '../lib/borradores';
 import { extenderDescanso } from '../lib/descanso';
 import Descanso from './Descanso';
 import Icono from './Icono';
@@ -13,6 +15,15 @@ const SECCIONES = [
   { a: '/rutina', icono: 'rutina', nombre: 'Rutina' },
   { a: '/ajustes', icono: 'ajustes', nombre: 'Ajustes' },
 ];
+
+/** De izquierda a derecha, como en la barra de abajo: así se recorren deslizando. */
+const EN_ORDEN = ['/', '/progreso', '/entrenar', '/cuerpo', '/rutina'];
+
+function lugarDe(ruta) {
+  if (ruta === '/historial') return EN_ORDEN.indexOf('/progreso');
+  if (ruta.startsWith('/entrenar')) return EN_ORDEN.indexOf('/entrenar');
+  return EN_ORDEN.indexOf(ruta);
+}
 
 function Enlace({ seccion, className = '' }) {
   return (
@@ -49,18 +60,32 @@ function PieNav() {
 /** Navegación: barra inferior con «Entrenar» al centro (celular) o columna lateral (escritorio). */
 export default function Marco() {
   const navegar = useNavigate();
+  const { pathname } = useLocation();
   const { descanso, descansar } = useDescanso();
+  const enCurso = borradores.enCurso();
+  const pendiente = enCurso !== null && pathname !== `/entrenar/${enCurso.dia}`;
+  const lugar = lugarDe(pathname);
+  const vecina = (lado) => (lugar < 0 ? undefined : EN_ORDEN[lugar + lado]);
+  const [contenido, gestos] = useDeslizar(
+    (lado) => vecina(lado) !== undefined,
+    (lado) => navegar(vecina(lado)),
+  );
   return (
-    <div className="marco">
+    <div className="marco" {...gestos}>
       <nav className="nav" aria-label="Secciones">
         <p className="nav__marca">
           <Marca />
         </p>
         <Enlace seccion={SECCIONES[0]} />
         <Enlace seccion={SECCIONES[1]} />
-        <button type="button" className="nav__cargar" onClick={() => navegar('/entrenar')} aria-label="Entrenar">
+        <button
+          type="button"
+          className={`nav__cargar${pendiente ? ' es-en-curso' : ''}`}
+          onClick={() => navegar('/entrenar')}
+          aria-label={pendiente ? 'Continuar el entrenamiento' : 'Entrenar'}
+        >
           <Icono nombre="entrenar" tamano={26} grosor={2.2} />
-          <span>Entrenar</span>
+          <span>{pendiente ? 'Continuar' : 'Entrenar'}</span>
         </button>
         <Enlace seccion={SECCIONES[2]} />
         <Enlace seccion={SECCIONES[3]} />
@@ -68,7 +93,7 @@ export default function Marco() {
         <Enlace seccion={SECCIONES[4]} className="solo-escritorio" />
         <PieNav />
       </nav>
-      <main className="contenido">
+      <main className="contenido" ref={contenido}>
         <Outlet />
       </main>
       {descanso && (

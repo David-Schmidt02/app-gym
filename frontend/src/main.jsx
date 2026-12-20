@@ -10,11 +10,13 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 
 import App from './App';
 import ProveedorSesion from './estado/ProveedorSesion';
+import { cerrarUltimo } from './lib/atras';
 import './estado/tema';
 import './estilos.css';
 
 if (Capacitor.isNativePlatform()) {
   CapApp.addListener('backButton', ({ canGoBack }) => {
+    if (cerrarUltimo()) return;
     if (canGoBack) {
       window.history.back();
     } else {

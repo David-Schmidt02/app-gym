@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { useAtras } from '../estado/useAtras';
 import Icono from './Icono';
 
 /**
@@ -31,6 +32,7 @@ export default function Desplegable({
     setAbierto(false);
     document.getElementById(`${id}-disparador`)?.focus();
   };
+  useAtras(visible, cerrar);
 
   return (
     <div
