@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react';
+import { useAtras } from '../estado/useAtras';
 import Icono from './Icono';
 
 /** Panel modal: hoja que sube desde abajo en el celular, diálogo centrado en pantallas grandes. */
 export default function Hoja({ titulo, abierta, onCerrar, ancha = false, children }) {
   const ref = useRef(null);
+  useAtras(abierta, onCerrar);
 
   useEffect(() => {
     const dialogo = ref.current;

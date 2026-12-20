@@ -1,4 +1,4 @@
-import { diaSugeridoAgenda, moverDiaAgenda, restaurarSemanaAgenda, semanaActual } from './agenda';
+import { diaSugeridoAgenda, elegirDiaDeHoy, reponerSemanaAgenda, moverDiaAgenda, restaurarSemanaAgenda, semanaActual } from './agenda';
 import { estadoCiclo, fijarCiclo } from './ciclo';
 import { exportarBase, guardar, importarBase, leer } from './db';
 import {
@@ -29,6 +29,7 @@ import {
   obtenerSesion,
   reemplazarSesion,
   sesionesDeLaSemana,
+  ultimaVezPorDia,
 } from './sesiones';
 import {
   crearMedicion,
@@ -115,6 +116,7 @@ export async function despacharApi(ruta, { method = 'GET', body } = {}) {
       ciclo,
       plan,
       dia_sugerido,
+      ultimas_veces: plan ? await ultimaVezPorDia(plan) : {},
       sesiones_semana,
       semana,
     };
@@ -230,6 +232,12 @@ export async function despacharApi(ruta, { method = 'GET', body } = {}) {
     const plan = await planActivo();
     if (method === 'PUT' && id === 'dia') {
       return await moverDiaAgenda(plan, body);
+    }
+    if (method === 'PUT' && id === 'hoy') {
+      return await elegirDiaDeHoy(plan, body.dia_orden);
+    }
+    if (method === 'PUT' && id === 'semana') {
+      return await reponerSemanaAgenda(plan, body.ajustes);
     }
     if (method === 'DELETE' && id === 'semana') {
       return await restaurarSemanaAgenda(plan);

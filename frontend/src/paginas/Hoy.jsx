@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import CalendarioSemana from '../componentes/CalendarioSemana';
+import ElegirDia from '../componentes/ElegirDia';
 import Estado from '../componentes/Estado';
 import Icono from '../componentes/Icono';
-import TarjetaCiclo from '../componentes/TarjetaCiclo';
 import { useApp, useSesion } from '../estado/contextos';
 import { useApi } from '../estado/useApi';
+import { useAtras } from '../estado/useAtras';
+import { useGiro } from '../estado/useGiro';
 import { api } from '../lib/api';
+import { borradores } from '../lib/borradores';
 import { diaSemanaNombre, fechaConDia, kg, nombreGrupo, rangoReps } from '../lib/formato';
 
 function ListaDia({ dia }) {
@@ -27,26 +30,27 @@ function ListaDia({ dia }) {
   );
 }
 
-function OtrosDias({ plan, excluirOrden = null, etiqueta = '¿Otro día?' }) {
-  if (plan.dias.length <= 1 && excluirOrden !== null) return null;
+function SesionExtra({ plan }) {
   return (
-    <nav className="otros-dias otros-dias--pie" aria-label="Entrenar otro día">
-      <span className="tenue">{etiqueta}</span>
-      {plan.dias.map(
-        (d) =>
-          d.orden !== excluirOrden && (
-            <Link key={d.orden} to={`/entrenar/${d.orden}`} className="chip chip--chico">
-              {d.nombre}
-            </Link>
-          ),
-      )}
+    <nav className="otros-dias otros-dias--pie" aria-label="Sesión extra">
+      <span className="tenue">¿Sesión extra?</span>
+      {plan.dias.map((d) => (
+        <Link key={d.orden} to={`/entrenar/${d.orden}`} className="chip chip--chico">
+          {d.nombre}
+        </Link>
+      ))}
     </nav>
   );
 }
 
-function TarjetaHoy({ plan, orden, semana }) {
+function TarjetaHoy({ plan, orden, semana, ultimasVeces }) {
   const { avisar, refrescar } = useApp();
+  const navegar = useNavigate();
   const [enviando, setEnviando] = useState(false);
+  const [eligiendo, setEligiendo] = useState(false);
+  const [carta, girar] = useGiro();
+  const cancelarEleccion = () => girar(() => setEligiendo(false));
+  useAtras(eligiendo, cancelarEleccion);
 
   const estadoHoy = semana?.estado_hoy ?? 'libre';
   const celdaHoy = semana?.dias.find((d) => d.es_hoy) ?? null;
@@ -61,6 +65,26 @@ function TarjetaHoy({ plan, orden, semana }) {
       await api('/agenda/dia', { method: 'PUT', body: { dia_orden: diaOrden, fecha, cascada: true } });
       refrescar();
       avisar(mensaje);
+    } catch (err) {
+      avisar(err.message);
+    }
+    setEnviando(false);
+  };
+
+  const elegir = async (dia) => {
+    // Un día ya hecho esta semana no se vuelve a agendar: se entrena directo
+    if (semana && ultimasVeces[dia.orden] >= semana.inicio) {
+      navegar(`/entrenar/${dia.orden}`);
+      return;
+    }
+    setEnviando(true);
+    try {
+      await api('/agenda/hoy', { method: 'PUT', body: { dia_orden: dia.orden } });
+      await girar(() => {
+        setEligiendo(false);
+        refrescar();
+      });
+      avisar(`Hoy entrenás ${dia.nombre}`);
     } catch (err) {
       avisar(err.message);
     }
@@ -95,25 +119,51 @@ function TarjetaHoy({ plan, orden, semana }) {
         ) : (
           <p className="tenue">¡Completaste todos los entrenamientos previstos para esta semana!</p>
         )}
-        <OtrosDias plan={plan} etiqueta="¿Sesión extra?" />
+        <SesionExtra plan={plan} />
       </section>
     );
   }
 
-  if (estadoHoy === 'descanso') {
-    const proximo = semana?.proximo_dia ? plan.dias[semana.proximo_dia.dia_orden] : null;
+  const proximo = estadoHoy === 'descanso' && semana.proximo_dia ? plan.dias[semana.proximo_dia.dia_orden] : null;
+  const actual = estadoHoy === 'descanso' ? proximo : plan.dias[orden];
+  const otrosDias = plan.dias.filter((d) => d.orden !== actual?.orden);
+
+  if (eligiendo) {
     return (
-      <section className="tarjeta tarjeta--llena" style={{ '--orden': 2 }}>
+      <section ref={carta} className="tarjeta tarjeta--llena" style={{ '--orden': 2 }}>
+        <ElegirDia
+          dias={otrosDias}
+          ultimasVeces={ultimasVeces}
+          enviando={enviando}
+          onElegir={elegir}
+          onCerrar={cancelarEleccion}
+        />
+      </section>
+    );
+  }
+
+  const botonCambiar = otrosDias.length > 0 && (
+    <button type="button" className="boton-icono dia-girar" onClick={() => girar(() => setEligiendo(true))} aria-label="Entrenar otro día hoy" data-foco>
+      <Icono nombre="reemplazar" tamano={20} />
+    </button>
+  );
+
+  if (estadoHoy === 'descanso') {
+    return (
+      <section ref={carta} className="tarjeta tarjeta--llena" style={{ '--orden': 2 }}>
         <header className="tarjeta__cabecera">
-          <div>
-            <p className="rotulo">
-              <Icono nombre="descansoDia" tamano={15} />
-              Hoy toca descanso · {plan.nombre}
-            </p>
-            <h2 className="tarjeta__titulo tarjeta__titulo--grande">
-              {proximo ? `Próximo: ${proximo.nombre}` : 'Semana al día'}
-            </h2>
-            {semana?.proximo_dia && <p className="tenue">Agendado para el {fechaConDia(semana.proximo_dia.fecha)}.</p>}
+          <div className="dia-cabecera">
+            <div>
+              <p className="rotulo">
+                <Icono nombre="descansoDia" tamano={15} />
+                Hoy toca descanso · {plan.nombre}
+              </p>
+              <h2 className="tarjeta__titulo tarjeta__titulo--grande">
+                {proximo ? `Próximo: ${proximo.nombre}` : 'Semana al día'}
+              </h2>
+              {semana?.proximo_dia && <p className="tenue">Agendado para el {fechaConDia(semana.proximo_dia.fecha)}.</p>}
+            </div>
+            {botonCambiar}
           </div>
           {proximo && celdaHoy && (
             <div className="botonera">
@@ -133,29 +183,27 @@ function TarjetaHoy({ plan, orden, semana }) {
           )}
         </header>
         {proximo ? (
-          <>
-            <ListaDia dia={proximo} />
-            <OtrosDias plan={plan} excluirOrden={proximo.orden} />
-          </>
+          <ListaDia dia={proximo} />
         ) : (
-          <>
-            <p className="tenue">No quedan entrenamientos pendientes esta semana. Recuperate bien para el próximo bloque.</p>
-            <OtrosDias plan={plan} etiqueta="¿Entrenar igual?" />
-          </>
+          <p className="tenue">No quedan entrenamientos pendientes esta semana. Recuperate bien para el próximo bloque.</p>
         )}
       </section>
     );
   }
 
   const dia = plan.dias[orden];
+  const enCurso = borradores.enCurso();
   return (
-    <section className="tarjeta tarjeta--destacada tarjeta--llena" style={{ '--orden': 2 }}>
+    <section ref={carta} className="tarjeta tarjeta--destacada tarjeta--llena" style={{ '--orden': 2 }}>
       <header className="tarjeta__cabecera">
-        <div>
-          <p className="rotulo">
-            {celdaHoy?.reprogramado ? 'Toca hoy · reprogramado' : 'Toca hoy'} · {plan.nombre}
-          </p>
-          <h2 className="tarjeta__titulo tarjeta__titulo--grande">{dia.nombre}</h2>
+        <div className="dia-cabecera">
+          <div>
+            <p className="rotulo">
+              {celdaHoy?.reprogramado ? 'Toca hoy · reprogramado' : 'Toca hoy'} · {plan.nombre}
+            </p>
+            <h2 className="tarjeta__titulo tarjeta__titulo--grande">{dia.nombre}</h2>
+          </div>
+          {botonCambiar}
         </div>
         <div className="botonera">
           {estadoHoy === 'entrenar' && proximoLibre && (
@@ -188,12 +236,11 @@ function TarjetaHoy({ plan, orden, semana }) {
           )}
           <Link to={`/entrenar/${orden}`} className="boton boton--principal">
             <Icono nombre="empezar" tamano={18} />
-            Empezar
+            {enCurso?.planId === plan.id && enCurso.dia === orden ? 'Continuar' : 'Empezar'}
           </Link>
         </div>
       </header>
       <ListaDia dia={dia} />
-      <OtrosDias plan={plan} excluirOrden={orden} />
     </section>
   );
 }
@@ -257,9 +304,17 @@ export default function Hoy() {
         {datos && (
           <div className="tablero pantalla">
             <div className="tablero__columna">
-              {datos.semana && <CalendarioSemana semana={datos.semana} style={{ '--orden': 1 }} />}
+              {datos.semana && (
+                <CalendarioSemana
+                  semana={datos.semana}
+                  ciclo={datos.ciclo}
+                  hechos={datos.sesiones_semana}
+                  previstos={datos.plan.dias.length}
+                  style={{ '--orden': 1 }}
+                />
+              )}
               {datos.plan && datos.dia_sugerido !== null ? (
-                <TarjetaHoy plan={datos.plan} orden={datos.dia_sugerido} semana={datos.semana} />
+                <TarjetaHoy plan={datos.plan} orden={datos.dia_sugerido} semana={datos.semana} ultimasVeces={datos.ultimas_veces} />
               ) : (
                 <div className="tarjeta vacio" style={{ '--orden': 2 }}>
                   <p>No hay una rutina activa.</p>
@@ -270,9 +325,6 @@ export default function Hoy() {
               )}
             </div>
             <div className="tablero__columna">
-              <div className="tablero__celda" style={{ '--orden': 3 }}>
-                <TarjetaCiclo ciclo={datos.ciclo} sesionesSemana={datos.sesiones_semana} diasPorSemana={datos.plan?.dias.length} />
-              </div>
               <Ultimas />
             </div>
           </div>

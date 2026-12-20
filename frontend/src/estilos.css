@@ -134,11 +134,19 @@ a {
 
 /* ---------- Marco y navegación ---------- */
 
+/* El gesto horizontal es nuestro: cambia de sección (useDeslizar), también desde el espacio vacío de abajo */
+.marco {
+  min-height: 100dvh;
+  touch-action: pan-y;
+  /* La pantalla que entra de costado no ensancha la página: si no, la barra de abajo se corre */
+  overflow-x: clip;
+}
+
 .contenido {
   width: 100%;
   max-width: 680px;
   margin: 0 auto;
-  padding: max(var(--espacio-3), env(safe-area-inset-top)) var(--espacio-4) calc(var(--nav-alto) + var(--espacio-6) + env(safe-area-inset-bottom));
+  padding: max(var(--espacio-3), env(safe-area-inset-top)) var(--espacio-4) calc(var(--nav-alto) + var(--espacio-4) + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: var(--separacion-tarjetas);
@@ -197,6 +205,23 @@ a {
 
 .nav__cargar span {
   display: none;
+}
+
+/* Hay un entrenamiento empezado en otra pantalla */
+.nav__cargar.es-en-curso {
+  position: relative;
+}
+
+.nav__cargar.es-en-curso::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--hoja);
+  border-radius: 50%;
+  background: var(--verde);
 }
 
 .nav__cargar:active {
@@ -793,6 +818,168 @@ input[type='checkbox'] {
   }
 }
 
+/* ---------- Banco de ejercicios: una fila deslizable por grupo ---------- */
+
+.banco-busqueda {
+  display: flex;
+  flex: 1 0 100%;
+  gap: var(--espacio-2);
+}
+
+.banco-busqueda > .buscador {
+  flex: 1;
+  min-width: 0;
+}
+
+.banco-grupo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio-2);
+}
+
+.banco-grupo__cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  min-height: 44px;
+}
+
+.banco-grupo__flechas {
+  display: flex;
+  margin-left: auto;
+}
+
+.banco-grupo__flechas .boton-icono:disabled {
+  opacity: 0.3;
+}
+
+/* Con el dedo alcanza */
+@media (pointer: coarse) {
+  .banco-grupo__flechas {
+    display: none;
+  }
+}
+
+.banco-grupo__grilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: var(--espacio-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* En el celular llega a los bordes de la pantalla: la tarjeta cortada muestra que hay más */
+.banco-grupo__fila {
+  display: flex;
+  gap: var(--espacio-3);
+  margin: 0 calc(-1 * var(--espacio-4));
+  padding: 2px var(--espacio-4) var(--espacio-2);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--espacio-4);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.banco-grupo__fila::-webkit-scrollbar {
+  display: none;
+}
+
+.banco-grupo__fila > li {
+  display: flex;
+  flex: none;
+  scroll-snap-align: start;
+}
+
+/* relative: los textos ocultos quedan dentro de la fila y no ensanchan la página */
+.banco-tarjeta {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espacio-1);
+  width: 188px;
+  min-height: 96px;
+  padding: var(--espacio-3) var(--espacio-4);
+  border: 0;
+  border-radius: var(--radio);
+  background: var(--hoja);
+  box-shadow: var(--sombra);
+  text-align: left;
+}
+
+.banco-tarjeta:hover {
+  background: color-mix(in srgb, var(--acento-suave) 35%, var(--hoja));
+}
+
+.banco-grupo__grilla .banco-tarjeta {
+  width: 100%;
+  height: 100%;
+}
+
+.banco-tarjeta__nombre {
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.banco-tarjeta__notas {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 13.5px;
+  color: var(--tinta-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.banco-tarjeta__pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: auto;
+  font-size: 13.5px;
+  color: var(--tinta-2);
+}
+
+.banco-tarjeta__calentamiento {
+  display: inline-flex;
+  color: var(--ambar-texto);
+}
+
+.banco-tarjeta--agregar {
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  border: 1.5px dashed var(--renglon);
+  background: transparent;
+  box-shadow: none;
+  color: var(--acento);
+}
+
+@media (min-width: 880px) {
+  .banco-grupo__fila {
+    margin-inline: 0;
+    padding-inline: 0;
+    scroll-padding-inline: 0;
+  }
+}
+
+/* Los chips también se deslizan hasta el borde */
+@media (max-width: 879px) {
+  .libreta-controles > .chips {
+    margin-inline: calc(-1 * var(--espacio-4));
+    padding-inline: var(--espacio-4);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .banco-grupo__fila {
+    scroll-behavior: smooth;
+  }
+}
+
 /* ---------- Selectores desplegables ---------- */
 
 .desplegable {
@@ -1045,7 +1232,6 @@ input[type='checkbox'] {
   border-radius: var(--radio-control);
 }
 
-.tarjeta__titulo--icono,
 .renglon__titulo--icono {
   display: inline-flex;
   align-items: center;
@@ -1061,6 +1247,12 @@ input[type='checkbox'] {
 
 /* ---------- Hoja modal ---------- */
 
+/* Con una hoja abierta, la página de atrás no se desplaza */
+html:has(.hoja[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
 .hoja {
   width: 100%;
   max-width: 100%;
@@ -1072,6 +1264,7 @@ input[type='checkbox'] {
   background: var(--hoja);
   color: var(--tinta);
   box-shadow: 0 -10px 40px -10px rgb(0 0 0 / 30%);
+  overscroll-behavior: contain;
 }
 
 .hoja[open] {
@@ -1398,6 +1591,20 @@ input[type='checkbox'] {
   animation: subir 0.2s ease-out;
 }
 
+.aviso__accion {
+  margin: -10px -10px -10px 6px;
+  padding: 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
 @media (min-width: 880px) {
   .aviso-zona {
     bottom: 32px;
@@ -1638,7 +1845,7 @@ a.chip {
 .ciclo__tira li {
   display: grid;
   place-items: center;
-  height: 34px;
+  height: 26px;
   border-radius: var(--radio-chico);
   background: var(--papel);
   font-size: 13px;
@@ -1672,11 +1879,26 @@ a.chip {
   opacity: 0.7;
 }
 
+/* La tira es fina; el área para tocar, no */
+.ciclo__descarga {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ciclo__descarga::after {
+  content: '';
+  position: absolute;
+  inset: -9px 0;
+}
+
 .ciclo__pie {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 16px;
+  margin-top: var(--espacio-2);
   font-size: 14px;
 }
 
@@ -1697,10 +1919,16 @@ a.chip {
 .ejercicio__girar {
   grid-row: 1 / span 2;
   grid-column: 2;
+}
+
+.ejercicio__girar,
+.dia-girar {
+  flex: none;
   background: var(--papel);
 }
 
-.ejercicio__girar:hover {
+.ejercicio__girar:hover,
+.dia-girar:hover {
   background: var(--acento-suave);
   color: var(--acento);
 }
@@ -2025,7 +2253,7 @@ a.chip {
 
 /* Lo último de cada página no queda tapado por la barra */
 .marco:has(.descanso) .contenido {
-  padding-bottom: calc(var(--nav-alto) + var(--espacio-6) + 72px + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--nav-alto) + var(--espacio-4) + 72px + env(safe-area-inset-bottom));
 }
 
 .descanso__texto strong {
@@ -2159,6 +2387,37 @@ a.chip {
 }
 
 /* ---------- Editor de rutinas ---------- */
+
+.rutina-pestanas {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.rutina-pestanas button {
+  display: flex;
+  flex: 1 0 64px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 46px;
+  padding: 4px 6px;
+  line-height: 1.2;
+}
+
+.rutina-pestanas small {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.rutina-pestanas span {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 .rutina-dias {
   display: grid;
@@ -2372,14 +2631,35 @@ details.tarjeta > summary {
 
 .barra-seccion {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  align-items: flex-start;
+  justify-content: flex-end;
   gap: var(--espacio-3);
 }
 
-.barra-seccion > .intro {
-  flex: 1 1 360px;
+.barra-seccion > .desplegable {
+  flex: 1;
+  max-width: 420px;
+  margin-right: auto;
+}
+
+/* Acá el panel va por encima, sin empujar la tarjeta; en las hojas sigue en el flujo para que no se corte */
+.barra-seccion > .desplegable {
+  position: relative;
+}
+
+.barra-seccion .desplegable__panel {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 100%;
+  min-width: min(300px, calc(100vw - 2 * var(--espacio-4)));
+  box-shadow: 0 12px 32px -8px rgb(0 0 0 / 45%);
+}
+
+.barra-seccion > .boton {
+  flex: none;
+  min-height: 46px;
 }
 
 .lista-ejercicios--amplia li {
@@ -2400,6 +2680,14 @@ details.tarjeta > summary {
 .lista-ejercicios__grupo {
   font-size: 13px;
   font-weight: 400;
+}
+
+.dia-cabecera {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
 }
 
 .otros-dias--pie {
@@ -2491,6 +2779,21 @@ details.tarjeta > summary {
 .cifra-tarjeta__valor small {
   font-size: 0.62em;
   font-weight: 500;
+}
+
+.medida-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+}
+
+.medida-cabecera > .boton {
+  flex: none;
+}
+
+.medida-variacion {
+  white-space: normal;
 }
 
 .medidas-resumen {
@@ -2585,13 +2888,8 @@ details.tarjeta > summary {
 /* ---------- Renglones como tabla en tarjetas anchas ---------- */
 
 .renglon__columna,
-.renglon__accion,
-.renglon--encabezado {
+.renglon__accion {
   display: none;
-}
-
-.renglones > .renglon--encabezado + li {
-  border-top: 0;
 }
 
 @container (min-width: 500px) {
@@ -2639,26 +2937,16 @@ details.tarjeta > summary {
   .renglon--tabla .renglon__detalle--compacto {
     display: none;
   }
-
-  .renglones > .renglon--encabezado {
-    display: grid;
-    min-height: 0;
-    padding-block: 0 var(--espacio-1);
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--tinta-3);
-  }
-
-  .renglon--ejercicio.renglon--encabezado > :nth-child(3),
-  .renglon--ejercicio.renglon--encabezado > :nth-child(4) {
-    text-align: right;
-  }
 }
 
 /* ---------- Agenda semanal (inspirada en Calendario de app-ahorro) ---------- */
 
 .agenda-semanal {
   flex: none;
+}
+
+.agenda-semanal__resumen {
+  font-size: 14px;
 }
 
 .grilla--semana {
@@ -2694,7 +2982,11 @@ details.tarjeta > summary {
   transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
 }
 
-.grilla__dia:hover {
+.grilla__dia:disabled {
+  color: inherit;
+}
+
+.grilla__dia:hover:not(:disabled) {
   background: var(--papel);
 }
 
@@ -2830,63 +3122,34 @@ details.tarjeta > summary {
   }
 }
 
-.agenda-panel {
+.dia-agenda {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-2);
-  padding: 12px 14px;
-  border: 1px solid var(--renglon);
-  border-radius: var(--radio-control);
-  background: var(--papel);
+  gap: var(--espacio-3);
 }
 
-.agenda-panel__cabecera {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+.dia-agenda .boton {
+  min-height: 48px;
+}
+
+.dia-agenda__destinos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
   gap: var(--espacio-2);
 }
 
-.agenda-panel__cabecera p {
-  font-size: 13.5px;
+.dia-agenda__destino {
+  flex-direction: column;
+  gap: 0;
 }
 
-.agenda-panel__fila {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--espacio-2);
-  font-size: 14px;
-}
-
-.agenda-panel__acciones {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--espacio-2);
-  padding-top: var(--espacio-1);
+.dia-agenda__destino small {
+  font-size: 12.5px;
+  font-weight: 500;
 }
 
 .agenda-nota {
   font-size: 13.5px;
-}
-
-.referencias {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--espacio-1) 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 13px;
-  color: var(--tinta-2);
-}
-
-.referencias li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }
 
 /* ---------- Distribución y escritorio (como app-ahorro) ---------- */
@@ -2907,16 +3170,6 @@ details.tarjeta > summary {
 
 .tablero__columna > * {
   order: var(--orden, 0);
-}
-
-.tablero__celda {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.tablero__celda:empty {
-  display: none;
 }
 
 .lateral {
@@ -3005,8 +3258,8 @@ details.tarjeta > summary {
     order: 0;
   }
 
-  .tablero__celda > .tarjeta {
-    flex: 1 1 auto;
+  .tablero__columna > :only-child {
+    grid-row: 1 / -1;
   }
 
   .lateral {

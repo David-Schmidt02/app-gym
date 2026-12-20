@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { moverDiaAgenda, restaurarSemanaAgenda, semanaActual } from '../agenda';
 import { describir, estadoCiclo, fijarCiclo } from '../ciclo';
@@ -224,6 +224,90 @@ describe('Local-First Engine Tests', () => {
       // Restaurar semana
       const restaurada = await restaurarSemanaAgenda(plan);
       expect(restaurada.modificada).toBe(false);
+    });
+  });
+
+  describe('Elegir otro día para hoy', () => {
+    const LUNES = '2026-12-14';
+    const irA = (fecha) => vi.setSystemTime(new Date(`${fecha}T10:00:00`));
+    const elegir = (dia_orden) => despacharApi('/agenda/hoy', { method: 'PUT', body: { dia_orden } });
+
+    const armar = async (diasSemana) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      irA(LUNES);
+      await sembrarSiVacio();
+      const ejercicio_id = (await listarEjercicios())[0].id;
+      const ejercicios = [{ ejercicio_id, series: 3 }];
+      const plan = await crearPlan({
+        nombre: 'AB',
+        dias: diasSemana.map((dia_semana, i) => ({ nombre: 'ABC'[i], dia_semana, ejercicios })),
+      });
+      await despacharApi(`/planes/${plan.id}/activar`, { method: 'POST' });
+      const entrenar = (dia_orden) =>
+        crearSesion({ fecha: hoy(), plan_id: plan.id, dia_orden, dia_nombre: 'ABC'[dia_orden], series: [{ ejercicio_id, peso_kg: 60, reps: 8 }] });
+      return entrenar;
+    };
+    const pendientes = (semana) => semana.dias.filter((d) => d.estado === 'pendiente').map((d) => [d.dia_nombre, d.fecha]);
+
+    afterEach(() => vi.useRealTimers());
+
+    it('intercambia el de hoy con el elegido y deja quieto al resto', async () => {
+      await armar([0, 2, 4]);
+      expect((await despacharApi('/hoy')).dia_sugerido).toBe(0);
+
+      expect(pendientes(await elegir(1))).toEqual([['B', LUNES], ['A', '2026-12-16'], ['C', '2026-12-18']]);
+      expect((await despacharApi('/hoy')).dia_sugerido).toBe(1);
+
+      expect(pendientes(await elegir(0))).toEqual([['A', LUNES], ['B', '2026-12-16'], ['C', '2026-12-18']]);
+    });
+
+    it('permite hacer A una semana y B la siguiente, con la última vez de cada uno', async () => {
+      const entrenar = await armar([0, 3]);
+      await entrenar(0);
+      irA('2026-12-21');
+      await elegir(1);
+      await entrenar(1);
+
+      const datos = await despacharApi('/hoy');
+      expect(datos.semana.estado_hoy).toBe('hecho');
+      expect(datos.ultimas_veces).toEqual({ 0: LUNES, 1: '2026-12-21' });
+      expect(pendientes(datos.semana)).toEqual([['A', '2026-12-24']]);
+    });
+
+    it('en un descanso, el próximo pasa a la fecha del elegido y no queda pegado', async () => {
+      await armar([1, 4]);
+      expect(pendientes(await elegir(1))).toEqual([['B', LUNES], ['A', '2026-12-18']]);
+    });
+
+    it('trae a hoy un día salteado', async () => {
+      await armar([0, 3]);
+      await despacharApi('/agenda/dia', { method: 'PUT', body: { dia_orden: 1, fecha: null } });
+      expect((await elegir(1)).dia_hoy).toBe(1);
+    });
+
+    it('sin días fijos vale solo por hoy', async () => {
+      const entrenar = await armar([null, null]);
+      await elegir(1);
+      expect((await despacharApi('/hoy')).dia_sugerido).toBe(1);
+
+      irA('2026-12-15');
+      expect((await despacharApi('/hoy')).dia_sugerido).toBe(0);
+      await elegir(1);
+      await entrenar(1);
+      expect((await despacharApi('/hoy')).dia_sugerido).toBe(0);
+    });
+
+    it('restaurar la semana se puede deshacer', async () => {
+      await armar([0, 2, 4]);
+      const cambiada = pendientes(await elegir(1));
+      const { ajustes_quitados: ajustes, ...restaurada } = await despacharApi('/agenda/semana', { method: 'DELETE' });
+      expect(pendientes(restaurada)).toEqual([['A', LUNES], ['B', '2026-12-16'], ['C', '2026-12-18']]);
+      expect(pendientes(await despacharApi('/agenda/semana', { method: 'PUT', body: { ajustes } }))).toEqual(cambiada);
+    });
+
+    it('rechaza un día que la rutina no tiene', async () => {
+      await armar([0, 3]);
+      await expect(elegir(5)).rejects.toThrow('La rutina no tiene ese día');
     });
   });
 

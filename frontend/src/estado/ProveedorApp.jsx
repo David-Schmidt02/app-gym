@@ -9,10 +9,11 @@ export default function ProveedorApp({ children }) {
 
   const refrescar = useCallback(() => setVersion((v) => v + 1), []);
 
-  const avisar = useCallback((texto) => {
+  /** `accion` ({ nombre, hacer }) suma un botón al aviso, que entonces dura más. */
+  const avisar = useCallback((texto, accion = null) => {
     clearTimeout(temporizador.current);
-    setAviso({ texto, id: Date.now() });
-    temporizador.current = setTimeout(() => setAviso(null), 2600);
+    setAviso({ texto, accion, id: Date.now() });
+    temporizador.current = setTimeout(() => setAviso(null), accion ? 6000 : 2600);
   }, []);
 
   useEffect(() => () => clearTimeout(temporizador.current), []);
@@ -26,6 +27,18 @@ export default function ProveedorApp({ children }) {
         {aviso && (
           <p key={aviso.id} className="aviso">
             {aviso.texto}
+            {aviso.accion && (
+              <button
+                type="button"
+                className="aviso__accion"
+                onClick={() => {
+                  setAviso(null);
+                  aviso.accion.hacer();
+                }}
+              >
+                {aviso.accion.nombre}
+              </button>
+            )}
           </p>
         )}
       </div>

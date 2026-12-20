@@ -3,12 +3,15 @@ import Estado from '../componentes/Estado';
 import FiltroGrupos from '../componentes/FiltroGrupos';
 import Carrusel from '../componentes/Carrusel';
 import FormEjercicio from '../componentes/FormEjercicio';
+import GrupoEjercicios from '../componentes/GrupoEjercicios';
 import Hoja from '../componentes/Hoja';
 import Icono from '../componentes/Icono';
 import IconoMusculo from '../componentes/IconoMusculo';
 import { SelectorEjercicio, SelectorOpciones } from '../componentes/Selectores';
 import { useApp } from '../estado/contextos';
 import { useApi } from '../estado/useApi';
+import { usePantallaAngosta } from '../estado/usePantallaAngosta';
+import { useRecordado } from '../estado/useRecordado';
 import { api } from '../lib/api';
 import { EQUIPOS, OPCIONES_EQUIPO, pasoDe } from '../local/equipos';
 import { DIAS_POR_CANTIDAD, DIAS_SEMANA, diaSemanaCorto, GRUPOS, kg, nombreGrupo, rangoReps } from '../lib/formato';
@@ -113,10 +116,10 @@ function EditorPlan({ plan, ejercicios, onListo }) {
           ejercicios: d.ejercicios,
         })),
       };
-      await api(plan ? `/planes/${plan.id}` : '/planes', { method: plan ? 'PUT' : 'POST', body: cuerpo });
+      const guardada = await api(plan ? `/planes/${plan.id}` : '/planes', { method: plan ? 'PUT' : 'POST', body: cuerpo });
       refrescar();
       avisar('Rutina guardada');
-      onListo();
+      onListo(guardada.id);
     } catch (error) {
       avisar(error.message);
       setEnviando(false);
@@ -271,11 +274,92 @@ function EditorPlan({ plan, ejercicios, onListo }) {
   );
 }
 
+/** En el celular muestra un día por vez, para que la rutina entre en una pantalla; en escritorio, todos. */
+function TarjetaRutina({ plan, onActivar, onEditar }) {
+  const unDia = usePantallaAngosta(880) && plan.dias.length > 1;
+  const [elegido, setElegido] = useRecordado(`rutina.dia.${plan.id}`, 0);
+  const actual = Math.min(elegido, plan.dias.length - 1);
+  const tieneAgenda = plan.dias.every((d) => d.dia_semana !== null && d.dia_semana !== undefined);
+  const resumenAgenda = tieneAgenda
+    ? `${[...plan.dias]
+        .sort((a, b) => a.dia_semana - b.dia_semana)
+        .map((d) => diaSemanaCorto(d.dia_semana))
+        .join(' · ')} · ${plan.descanso_dias}d descanso mín.`
+    : 'Sin días fijos';
+  return (
+    <section className={`tarjeta${plan.activo ? ' tarjeta--activa' : ''}`}>
+      <header className="tarjeta__cabecera">
+        <div className="rutina-plan__textos">
+          <h2 className="visualmente-oculto">{plan.nombre}</h2>
+          {plan.descripcion && <p className="tenue">{plan.descripcion}</p>}
+          <p className="rutina-meta tenue">
+            <Icono nombre="calendario" tamano={14} />
+            <span>{resumenAgenda}</span>
+          </p>
+        </div>
+        <div className="botonera">
+          {plan.activo ? (
+            <span className="pastilla pastilla--progresion">Activa</span>
+          ) : (
+            <button type="button" className="boton boton--chico" onClick={onActivar}>
+              Activar
+            </button>
+          )}
+          <button type="button" className="boton boton--chico" onClick={onEditar}>
+            <Icono nombre="editar" tamano={16} />
+            Editar
+          </button>
+        </div>
+      </header>
+      {unDia && (
+        <div className="segmentado rutina-pestanas" role="tablist" aria-label="Días de la rutina">
+          {plan.dias.map((d, i) => (
+            <button key={d.orden} type="button" role="tab" aria-selected={i === actual} onClick={() => setElegido(i)}>
+              {d.dia_semana !== null && d.dia_semana !== undefined && <small>{diaSemanaCorto(d.dia_semana)}</small>}
+              <span>{d.nombre}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="rutina-dias">
+        {(unDia ? [plan.dias[actual]] : plan.dias).map((d) => (
+          <div key={d.orden} className="rutina-dias__columna">
+            <h3 className={unDia ? 'visualmente-oculto' : 'rutina-dias__nombre'}>
+              {d.dia_semana !== null && d.dia_semana !== undefined && (
+                <span className="pastilla-dia">{diaSemanaCorto(d.dia_semana)}</span>
+              )}
+              <span>{d.nombre}</span>
+            </h3>
+            <ol className="lista-ejercicios">
+              {d.ejercicios.map(({ ejercicio, series }) => (
+                <li key={ejercicio.id}>
+                  <span>{ejercicio.nombre}</span>
+                  <span className="tenue cifra">
+                    {series} × {rangoReps(ejercicio.reps_min, ejercicio.reps_max)}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Una rutina por vez: de entrada la activa, y las demás desde el selector. */
 function Rutinas({ planes, ejercicios }) {
   const { avisar, refrescar } = useApp();
   const [editor, setEditor] = useState(null);
+  const [elegida, setElegida] = useRecordado('rutina.elegida', null);
+  const plan = planes.find((p) => p.id === elegida) ?? planes.find((p) => p.activo) ?? planes[0];
 
-  const activar = async (plan) => {
+  const cerrarEditor = (guardada) => {
+    if (guardada) setElegida(guardada);
+    setEditor(null);
+  };
+
+  const activar = async () => {
     try {
       await api(`/planes/${plan.id}/activar`, { method: 'POST' });
       refrescar();
@@ -288,100 +372,49 @@ function Rutinas({ planes, ejercicios }) {
   return (
     <>
       <div className="barra-seccion">
-        <p className="intro">
-          El progreso se guarda por ejercicio: al cambiar de rutina, cada uno sigue desde donde quedó. Conviene cambiar al terminar una descarga.
-        </p>
-        <button type="button" className="boton boton--principal boton--chico" onClick={() => setEditor({ id: Date.now(), plan: null })}>
+        {plan && (
+          <SelectorOpciones
+            ariaLabel="Rutina"
+            opciones={planes.map((p) => ({ valor: p.id, nombre: p.nombre, detalle: p.activo ? 'Activa' : undefined }))}
+            valor={plan.id}
+            onCambio={setElegida}
+          />
+        )}
+        <button type="button" className="boton boton--principal" onClick={() => setEditor({ id: Date.now(), plan: null })}>
           <Icono nombre="mas" tamano={18} />
           Nueva rutina
         </button>
       </div>
-      {planes.map((plan) => {
-        const tieneAgenda = plan.dias.every((d) => d.dia_semana !== null && d.dia_semana !== undefined);
-        const resumenAgenda = tieneAgenda
-          ? `${[...plan.dias]
-              .sort((a, b) => a.dia_semana - b.dia_semana)
-              .map((d) => diaSemanaCorto(d.dia_semana))
-              .join(' · ')} · ${plan.descanso_dias}d descanso mín.`
-          : 'Sin días fijos';
-        return (
-          <section key={plan.id} className={`tarjeta${plan.activo ? ' tarjeta--activa' : ''}`}>
-            <header className="tarjeta__cabecera">
-              <div className="rutina-plan__textos">
-                <h2 className="tarjeta__titulo">{plan.nombre}</h2>
-                {plan.descripcion && <p className="tenue">{plan.descripcion}</p>}
-                <p className="rutina-meta tenue">
-                  <Icono nombre="calendario" tamano={14} />
-                  <span>{resumenAgenda}</span>
-                </p>
-              </div>
-              <div className="botonera">
-                {plan.activo ? (
-                  <span className="pastilla pastilla--progresion">Activa</span>
-                ) : (
-                  <button type="button" className="boton boton--chico" onClick={() => activar(plan)}>
-                    Activar
-                  </button>
-                )}
-                <button type="button" className="boton boton--chico" onClick={() => setEditor({ id: Date.now(), plan })}>
-                  <Icono nombre="editar" tamano={16} />
-                  Editar
-                </button>
-              </div>
-            </header>
-            <div className="rutina-dias">
-              {plan.dias.map((d) => (
-                <div key={d.orden} className="rutina-dias__columna">
-                  <h3 className="rutina-dias__nombre">
-                    {d.dia_semana !== null && d.dia_semana !== undefined && (
-                      <span className="pastilla-dia">{diaSemanaCorto(d.dia_semana)}</span>
-                    )}
-                    <span>{d.nombre}</span>
-                  </h3>
-                  <ol className="lista-ejercicios">
-                    {d.ejercicios.map(({ ejercicio, series }) => (
-                      <li key={ejercicio.id}>
-                        <span>{ejercicio.nombre}</span>
-                        <span className="tenue cifra">
-                          {series} × {rangoReps(ejercicio.reps_min, ejercicio.reps_max)}
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              ))}
-            </div>
-          </section>
-        );
-      })}
+      {plan && <TarjetaRutina key={plan.id} plan={plan} onActivar={activar} onEditar={() => setEditor({ id: Date.now(), plan })} />}
       <Hoja titulo={editor?.plan ? editor.plan.nombre : 'Nueva rutina'} abierta={Boolean(editor)} onCerrar={() => setEditor(null)} ancha>
-        {editor && <EditorPlan key={editor.id} plan={editor.plan} ejercicios={ejercicios} onListo={() => setEditor(null)} />}
+        {editor && <EditorPlan key={editor.id} plan={editor.plan} ejercicios={ejercicios} onListo={cerrarEditor} />}
       </Hoja>
     </>
   );
 }
 
+const nuevaHoja = (ejercicio, grupoInicial) => ({ id: Date.now(), ejercicio, grupoInicial });
+
 function Ejercicios({ ejercicios }) {
   const [hoja, setHoja] = useState(null);
-  const [busqueda, setBusqueda] = useState('');
-  const [grupoFiltro, setGrupoFiltro] = useState('');
+  const [busqueda, setBusqueda] = useRecordado('rutina.busqueda', '');
+  const [grupoFiltro, setGrupoFiltro] = useRecordado('rutina.grupo', '');
 
   const termino = busqueda.trim().toLowerCase();
   const coincide = (e) => (!grupoFiltro || e.grupo === grupoFiltro) && (!termino || e.nombre.toLowerCase().includes(termino));
   const activos = ejercicios.filter((e) => !e.archivado && coincide(e));
   const archivados = ejercicios.filter((e) => e.archivado && coincide(e));
 
-  const renglon = (e, conGrupo = false) => (
+  const archivado = (e) => (
     <li key={e.id}>
-      <button type="button" className="renglon renglon--boton renglon--tabla renglon--ejercicio" onClick={() => setHoja({ id: Date.now(), ejercicio: e })}>
+      <button type="button" className="renglon renglon--boton renglon--tabla renglon--ejercicio" onClick={() => setHoja(nuevaHoja(e))}>
         <span className="renglon__texto">
-          <span className={`renglon__titulo${conGrupo ? ' renglon__titulo--icono' : ''}`}>
-            {conGrupo && <IconoMusculo grupo={e.grupo} tamano={18} conFondo />}
+          <span className="renglon__titulo renglon__titulo--icono">
+            <IconoMusculo grupo={e.grupo} tamano={18} conFondo />
             <span>{e.nombre}</span>
           </span>
           <span className="renglon__detalle cifra renglon__detalle--compacto">
-            {conGrupo ? `${nombreGrupo(e.grupo)} · ` : ''}
-            {EQUIPOS[e.equipo]?.nombre} · {rangoReps(e.reps_min, e.reps_max)} reps · +{kg(pasoDe(e))} kg
+            {nombreGrupo(e.grupo)} · {EQUIPOS[e.equipo]?.nombre} · {rangoReps(e.reps_min, e.reps_max)} reps · +{kg(pasoDe(e))} kg
           </span>
           {e.notas && <span className="renglon__detalle">{e.notas}</span>}
         </span>
@@ -395,28 +428,27 @@ function Ejercicios({ ejercicios }) {
 
   return (
     <>
-      <div className="barra-seccion">
-        <p className="intro">El rango de reps decide cuándo subir: al llegar al máximo en todas las series, la próxima vez sube un paso del equipo: 5 kg, o 2,5 en mancuerna.</p>
-        <button type="button" className="boton boton--principal boton--chico" onClick={() => setHoja({ id: Date.now(), ejercicio: null })}>
-          <Icono nombre="mas" tamano={18} />
-          Nuevo ejercicio
-        </button>
-      </div>
       <div className="libreta-controles">
-        <div className="buscador">
-          <Icono nombre="buscar" tamano={18} className="buscador__icono" />
-          <input
-            type="search"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar ejercicio…"
-            aria-label="Buscar ejercicio"
-          />
-          {busqueda && (
-            <button type="button" className="boton-icono buscador__limpiar" onClick={() => setBusqueda('')} aria-label="Limpiar búsqueda">
-              <Icono nombre="cerrar" tamano={16} />
-            </button>
-          )}
+        <div className="banco-busqueda">
+          <div className="buscador">
+            <Icono nombre="buscar" tamano={18} className="buscador__icono" />
+            <input
+              type="search"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar ejercicio…"
+              aria-label="Buscar ejercicio"
+            />
+            {busqueda && (
+              <button type="button" className="boton-icono buscador__limpiar" onClick={() => setBusqueda('')} aria-label="Limpiar búsqueda">
+                <Icono nombre="cerrar" tamano={16} />
+              </button>
+            )}
+          </div>
+          <button type="button" className="boton boton--principal" onClick={() => setHoja(nuevaHoja(null, grupoFiltro || undefined))} aria-label="Nuevo ejercicio">
+            <Icono nombre="mas" tamano={18} />
+            Nuevo
+          </button>
         </div>
         <FiltroGrupos valor={grupoFiltro} onCambio={setGrupoFiltro} />
       </div>
@@ -438,47 +470,26 @@ function Ejercicios({ ejercicios }) {
           )}
         </div>
       ) : (
-        <div className="grilla-tarjetas">
-          {GRUPOS.map((g) => {
-            const delGrupo = activos.filter((e) => e.grupo === g.valor);
-            if (!delGrupo.length) return null;
-            return (
-              <section key={g.valor} className="tarjeta">
-                <header className="tarjeta__cabecera">
-                  <h2 className="tarjeta__titulo tarjeta__titulo--icono">
-                    <IconoMusculo grupo={g.valor} tamano={21} conFondo className="insignia-musculo--mediana" />
-                    <span>
-                      {g.nombre} <span className="tenue">· {delGrupo.length}</span>
-                    </span>
-                  </h2>
-                  <button
-                    type="button"
-                    className="boton boton--chico"
-                    onClick={() => setHoja({ id: Date.now(), ejercicio: null, grupoInicial: g.valor })}
-                  >
-                    <Icono nombre="mas" tamano={16} /> Agregar
-                  </button>
-                </header>
-                <ul className="renglones">
-                  <li className="renglon renglon--ejercicio renglon--encabezado" aria-hidden="true">
-                    <span>Ejercicio</span>
-                    <span>Tipo</span>
-                    <span>Rango</span>
-                    <span>Subida</span>
-                    <span />
-                  </li>
-                  {delGrupo.map((e) => renglon(e))}
-                </ul>
-              </section>
-            );
-          })}
-        </div>
+        GRUPOS.map((g) => {
+          const delGrupo = activos.filter((e) => e.grupo === g.valor);
+          if (!delGrupo.length) return null;
+          return (
+            <GrupoEjercicios
+              key={g.valor}
+              grupo={g}
+              ejercicios={delGrupo}
+              enGrilla={Boolean(grupoFiltro || termino)}
+              onAbrir={(e) => setHoja(nuevaHoja(e))}
+              onAgregar={() => setHoja(nuevaHoja(null, g.valor))}
+            />
+          );
+        })
       )}
 
       {archivados.length > 0 && (
         <details className="tarjeta">
           <summary className="tarjeta__titulo">Archivados · {archivados.length}</summary>
-          <ul className="renglones es-archivada">{archivados.map((e) => renglon(e, true))}</ul>
+          <ul className="renglones es-archivada">{archivados.map(archivado)}</ul>
         </details>
       )}
       <Hoja titulo={hoja?.ejercicio ? hoja.ejercicio.nombre : 'Nuevo ejercicio'} abierta={Boolean(hoja)} onCerrar={() => setHoja(null)}>
@@ -489,7 +500,7 @@ function Ejercicios({ ejercicios }) {
 }
 
 export default function Rutina() {
-  const [pestana, setPestana] = useState('rutinas');
+  const [pestana, setPestana] = useRecordado('rutina.pestana', 'rutinas');
   const planes = useApi('/planes');
   const ejercicios = useApi('/ejercicios');
   const listos = planes.datos && ejercicios.datos;

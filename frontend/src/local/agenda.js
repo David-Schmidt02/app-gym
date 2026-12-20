@@ -26,8 +26,12 @@ export async function semanaActual(plan) {
     porFecha[s.fecha].push(s);
   }
 
+  const todosAjustes = await listar('agenda');
+  const ajustes = todosAjustes.filter((a) => a.semana === inicio && a.plan_id === plan?.id);
+
   if (!tieneCalendario(plan)) {
-    return semanaLibre(plan, hoyFecha, inicio, fin, porFecha);
+    const elegido = ajustes.find((a) => a.fecha === hoyFecha)?.dia_orden ?? null;
+    return semanaLibre(plan, hoyFecha, inicio, fin, porFecha, elegido);
   }
 
   const hechosPlan = {};
@@ -37,8 +41,6 @@ export async function semanaActual(plan) {
     }
   }
 
-  const todosAjustes = await listar('agenda');
-  const ajustes = todosAjustes.filter((a) => a.semana === inicio && a.plan_id === plan.id);
   const ajustesActivos = {};
   for (const a of ajustes) {
     if (!(a.dia_orden in hechosPlan)) {
@@ -135,7 +137,7 @@ export async function semanaActual(plan) {
   };
 }
 
-function semanaLibre(plan, hoyFecha, inicio, fin, porFecha) {
+function semanaLibre(plan, hoyFecha, inicio, fin, porFecha, elegido) {
   const diasOut = [];
   for (let idx = 0; idx < 7; idx++) {
     const fechaCelda = sumarDias(inicio, idx);
@@ -167,7 +169,7 @@ function semanaLibre(plan, hoyFecha, inicio, fin, porFecha) {
     tiene_calendario: false,
     descanso_dias: plan?.descanso_dias ?? 1,
     estado_hoy: hoyFecha in porFecha ? 'hecho' : 'libre',
-    dia_hoy: null,
+    dia_hoy: hoyFecha in porFecha ? null : elegido,
     proximo_dia: null,
     modificada: false,
     dias: diasOut,
@@ -339,28 +341,60 @@ export async function moverDiaAgenda(plan, { dia_orden, fecha, cascada = true })
     }
   }
 
-  const ajusteId = `${inicio}_${plan.id}_${dia_orden}`;
-  await guardar('agenda', {
-    id: ajusteId,
-    semana: inicio,
-    plan_id: plan.id,
-    dia_orden,
-    fecha: fecha ?? null,
-  });
-
+  await guardarAjuste(plan, inicio, dia_orden, fecha ?? null);
   return semanaActual(plan);
+}
+
+async function guardarAjuste(plan, semana, dia_orden, fecha) {
+  await guardar('agenda', { id: `${semana}_${plan.id}_${dia_orden}`, semana, plan_id: plan.id, dia_orden, fecha });
+}
+
+/**
+ * Cambia el día que toca hoy. Con calendario, el que venía primero (el de hoy o, en un descanso, el próximo)
+ * pasa a la fecha del elegido; si el elegido no tenía fecha esta semana, se reacomoda solo.
+ */
+export async function elegirDiaDeHoy(plan, dia_orden) {
+  if (!plan?.dias?.[dia_orden]) throw new Error('La rutina no tiene ese día');
+  const fecha = hoy();
+
+  if (!tieneCalendario(plan)) {
+    await quitarAjustes(plan);
+    await guardarAjuste(plan, lunes(fecha), dia_orden, fecha);
+    return semanaActual(plan);
+  }
+
+  const { dia_hoy, proximo_dia, dias } = await semanaActual(plan);
+  if (dia_hoy === dia_orden) return semanaActual(plan);
+  const desplazado = dia_hoy ?? proximo_dia?.dia_orden ?? dia_orden;
+  const lugar = dias.find((d) => d.estado === 'pendiente' && d.dia_orden === dia_orden)?.fecha;
+  if (desplazado === dia_orden || !lugar) return moverDiaAgenda(plan, { dia_orden, fecha });
+
+  await moverDiaAgenda(plan, { dia_orden, fecha, cascada: false });
+  return moverDiaAgenda(plan, { dia_orden: desplazado, fecha: lugar, cascada: false });
 }
 
 export async function restaurarSemanaAgenda(plan) {
   if (!plan || !tieneCalendario(plan)) {
     throw new Error('No hay una rutina activa con calendario');
   }
-  const inicio = lunes(hoy());
-  const todosAjustes = await listar('agenda');
-  for (const a of todosAjustes) {
-    if (a.semana === inicio && a.plan_id === plan.id) {
-      await borrar('agenda', a.id);
-    }
+  const ajustes = await quitarAjustes(plan);
+  return { ...(await semanaActual(plan)), ajustes_quitados: ajustes };
+}
+
+/** Deshace `restaurarSemanaAgenda` con los `ajustes_quitados` que devolvió. */
+export async function reponerSemanaAgenda(plan, ajustes) {
+  await quitarAjustes(plan);
+  const semana = lunes(hoy());
+  for (const a of ajustes) {
+    if (a.semana === semana && a.plan_id === plan.id) await guardar('agenda', a);
   }
   return semanaActual(plan);
+}
+
+/** Borra los ajustes de esta semana y los devuelve. */
+async function quitarAjustes(plan) {
+  const semana = lunes(hoy());
+  const ajustes = (await listar('agenda')).filter((a) => a.semana === semana && a.plan_id === plan.id);
+  for (const a of ajustes) await borrar('agenda', a.id);
+  return ajustes;
 }

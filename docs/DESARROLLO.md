@@ -1,6 +1,6 @@
 # Gym · desarrollo (Android)
 
-> **Versión** 1.7.0 · **Última actualización** 2026-12-19
+> **Versión** 1.9.0 · **Última actualización** 2026-12-19
 
 La presentación y las capturas están en el [README](../README.md). Esta rama (`mobile-nativo`) es la app Android local-first; la versión web con backend está en [`main`](https://github.com/David-Schmidt02/app-gym/blob/main/docs/DESARROLLO.md).
 
@@ -54,6 +54,8 @@ Las bajadas (descarga y estancamiento) van al valor cargable más cercano con el
 
 **Descanso** (`frontend/src/lib/descanso.js` y `avisos.js`). Es uno solo (`frontend/src/estado/ProveedorDescanso.jsx`): se ve en todas las pestañas, tocarlo fuera de Entrenar lleva de vuelta, y sigue al cerrar la app. Si nadie lo cierra, se va solo a los 10 minutos de terminar. Al arrancar se programa una notificación para un segundo después del final: con la app a la vista, la pantalla la cancela y vibra; con el teléfono bloqueado, suena. El permiso se pide una sola vez, al marcar la primera serie; si se rechaza, queda la cuenta en pantalla. A los 5 segundos del cero la cuenta sigue para arriba, en ámbar.
 
+**Navegación.** Lo que se abre encima de una pantalla (hojas, desplegables, tarjetas dadas vuelta) se registra con `useAtras`, y el «atrás» de Android cierra lo último antes de cambiar de pantalla (`frontend/src/lib/atras.js`). Un entrenamiento está en curso si tiene al menos una serie o un calentamiento marcado hoy (`borradores.enCurso`, en `frontend/src/lib/borradores.js`). Filtros y pestañas usan `useRecordado`: duran mientras la app está abierta. En el celular se pasa de sección deslizando (`useDeslizar`); lo que ya usa el gesto horizontal, como las ruedas de peso, los carruseles y los gráficos, lo conserva.
+
 **Calentamiento y discos** (`calentamiento.js` y `discos.js`, en `frontend/src/lib/`). Cada ejercicio guarda si lleva calentamiento (`calentamiento`; sin el campo, lo llevan los compuestos) y se cambia desde la tarjeta o desde su edición. Propone 50 % × 8 y 75 % × 4 del peso de la primera serie, en valores cargables. Esas series se marcan pero no se guardan ni cuentan para la progresión. Los discos por lado salen del peso anotado, que en barra no incluye la barra.
 
 **Ciclo** (`frontend/src/local/ciclo.js`). Semana 0 de adaptación y después bloques de 5 semanas: 4 de progresión y la 5.ª de descarga. Cada lunes avanza una semana. Cada entrenamiento guarda el tipo de semana de su fecha; las descargas no cuentan para la progresión.
@@ -90,6 +92,8 @@ docs/capturas/      capturas del README
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| 1.9.0 | 2026-12-19 | Hoy junta ciclo y semana; cada día se abre en una hoja y restaurar se puede deshacer. Rutina se elige de un selector y muestra un día por vez. El botón central vuelve al entrenamiento empezado. Se cambia de sección deslizando. «Atrás» en Android cierra lo abierto. Cada pantalla recuerda sus filtros. |
+| 1.8.0 | 2026-12-19 | Rutina → Ejercicios muestra el banco en un carrusel por grupo muscular, con el dedo o con flechas. En Hoy, la tarjeta se da vuelta para entrenar otro día de la rutina, con la última vez de cada uno. Cuerpo, Progreso y Rutina, más limpios. Con una hoja abierta, la página de atrás no se desplaza. |
 | 1.7.0 | 2026-12-19 | Entrenar acompaña más: notificación de fin del descanso con la pantalla bloqueada, cuenta para arriba en ámbar si la serie se demora, pantalla encendida, calentamiento por ejercicio y discos por lado. El descanso sigue al cerrar la app. Permisos nuevos: notificaciones, vibración y alarma exacta. |
 | 1.6.0 | 2026-12-19 | Entrenar permite reemplazar un ejercicio por otro del mismo grupo muscular, solo por ese día: la tarjeta gira, se conservan las series hechas y el otro toma las que faltan, con su propia sugerencia. El banco suma «Peso muerto rumano con mancuernas», también en las apps instaladas. |
 | 1.5.1 | 2026-12-10 | El carrusel de peso (Entrenar y corrección de entrenamientos) avanza con el paso del equipo del ejercicio: 5 kg, o 2,5 en mancuerna. Desde un peso viejo fuera de esa escala, el carrusel y la sugerencia de subir van al siguiente valor cargable. `mobile-nativo` pasa a ser la rama por defecto del repo: los enlaces del README a la versión web apuntan a `main` (`/tree/main`). |
