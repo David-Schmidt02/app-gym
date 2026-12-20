@@ -10,6 +10,7 @@ import IconoMusculo from '../componentes/IconoMusculo';
 import { SelectorEjercicio, SelectorOpciones } from '../componentes/Selectores';
 import { useApp } from '../estado/contextos';
 import { useApi } from '../estado/useApi';
+import { usePantallaAngosta } from '../estado/usePantallaAngosta';
 import { useRecordado } from '../estado/useRecordado';
 import { api } from '../lib/api';
 import { EQUIPOS, OPCIONES_EQUIPO, pasoDe } from '../local/equipos';
@@ -115,10 +116,10 @@ function EditorPlan({ plan, ejercicios, onListo }) {
           ejercicios: d.ejercicios,
         })),
       };
-      await api(plan ? `/planes/${plan.id}` : '/planes', { method: plan ? 'PUT' : 'POST', body: cuerpo });
+      const guardada = await api(plan ? `/planes/${plan.id}` : '/planes', { method: plan ? 'PUT' : 'POST', body: cuerpo });
       refrescar();
       avisar('Rutina guardada');
-      onListo();
+      onListo(guardada.id);
     } catch (error) {
       avisar(error.message);
       setEnviando(false);
@@ -273,11 +274,92 @@ function EditorPlan({ plan, ejercicios, onListo }) {
   );
 }
 
+/** En el celular muestra un día por vez, para que la rutina entre en una pantalla; en escritorio, todos. */
+function TarjetaRutina({ plan, onActivar, onEditar }) {
+  const unDia = usePantallaAngosta(880) && plan.dias.length > 1;
+  const [elegido, setElegido] = useRecordado(`rutina.dia.${plan.id}`, 0);
+  const actual = Math.min(elegido, plan.dias.length - 1);
+  const tieneAgenda = plan.dias.every((d) => d.dia_semana !== null && d.dia_semana !== undefined);
+  const resumenAgenda = tieneAgenda
+    ? `${[...plan.dias]
+        .sort((a, b) => a.dia_semana - b.dia_semana)
+        .map((d) => diaSemanaCorto(d.dia_semana))
+        .join(' · ')} · ${plan.descanso_dias}d descanso mín.`
+    : 'Sin días fijos';
+  return (
+    <section className={`tarjeta${plan.activo ? ' tarjeta--activa' : ''}`}>
+      <header className="tarjeta__cabecera">
+        <div className="rutina-plan__textos">
+          <h2 className="visualmente-oculto">{plan.nombre}</h2>
+          {plan.descripcion && <p className="tenue">{plan.descripcion}</p>}
+          <p className="rutina-meta tenue">
+            <Icono nombre="calendario" tamano={14} />
+            <span>{resumenAgenda}</span>
+          </p>
+        </div>
+        <div className="botonera">
+          {plan.activo ? (
+            <span className="pastilla pastilla--progresion">Activa</span>
+          ) : (
+            <button type="button" className="boton boton--chico" onClick={onActivar}>
+              Activar
+            </button>
+          )}
+          <button type="button" className="boton boton--chico" onClick={onEditar}>
+            <Icono nombre="editar" tamano={16} />
+            Editar
+          </button>
+        </div>
+      </header>
+      {unDia && (
+        <div className="segmentado rutina-pestanas" role="tablist" aria-label="Días de la rutina">
+          {plan.dias.map((d, i) => (
+            <button key={d.orden} type="button" role="tab" aria-selected={i === actual} onClick={() => setElegido(i)}>
+              {d.dia_semana !== null && d.dia_semana !== undefined && <small>{diaSemanaCorto(d.dia_semana)}</small>}
+              <span>{d.nombre}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="rutina-dias">
+        {(unDia ? [plan.dias[actual]] : plan.dias).map((d) => (
+          <div key={d.orden} className="rutina-dias__columna">
+            <h3 className={unDia ? 'visualmente-oculto' : 'rutina-dias__nombre'}>
+              {d.dia_semana !== null && d.dia_semana !== undefined && (
+                <span className="pastilla-dia">{diaSemanaCorto(d.dia_semana)}</span>
+              )}
+              <span>{d.nombre}</span>
+            </h3>
+            <ol className="lista-ejercicios">
+              {d.ejercicios.map(({ ejercicio, series }) => (
+                <li key={ejercicio.id}>
+                  <span>{ejercicio.nombre}</span>
+                  <span className="tenue cifra">
+                    {series} × {rangoReps(ejercicio.reps_min, ejercicio.reps_max)}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Una rutina por vez: de entrada la activa, y las demás desde el selector. */
 function Rutinas({ planes, ejercicios }) {
   const { avisar, refrescar } = useApp();
   const [editor, setEditor] = useState(null);
+  const [elegida, setElegida] = useRecordado('rutina.elegida', null);
+  const plan = planes.find((p) => p.id === elegida) ?? planes.find((p) => p.activo) ?? planes[0];
 
-  const activar = async (plan) => {
+  const cerrarEditor = (guardada) => {
+    if (guardada) setElegida(guardada);
+    setEditor(null);
+  };
+
+  const activar = async () => {
     try {
       await api(`/planes/${plan.id}/activar`, { method: 'POST' });
       refrescar();
@@ -290,71 +372,22 @@ function Rutinas({ planes, ejercicios }) {
   return (
     <>
       <div className="barra-seccion">
-        <button type="button" className="boton boton--principal boton--chico" onClick={() => setEditor({ id: Date.now(), plan: null })}>
+        {plan && (
+          <SelectorOpciones
+            ariaLabel="Rutina"
+            opciones={planes.map((p) => ({ valor: p.id, nombre: p.nombre, detalle: p.activo ? 'Activa' : undefined }))}
+            valor={plan.id}
+            onCambio={setElegida}
+          />
+        )}
+        <button type="button" className="boton boton--principal" onClick={() => setEditor({ id: Date.now(), plan: null })}>
           <Icono nombre="mas" tamano={18} />
           Nueva rutina
         </button>
       </div>
-      {planes.map((plan) => {
-        const tieneAgenda = plan.dias.every((d) => d.dia_semana !== null && d.dia_semana !== undefined);
-        const resumenAgenda = tieneAgenda
-          ? `${[...plan.dias]
-              .sort((a, b) => a.dia_semana - b.dia_semana)
-              .map((d) => diaSemanaCorto(d.dia_semana))
-              .join(' · ')} · ${plan.descanso_dias}d descanso mín.`
-          : 'Sin días fijos';
-        return (
-          <section key={plan.id} className={`tarjeta${plan.activo ? ' tarjeta--activa' : ''}`}>
-            <header className="tarjeta__cabecera">
-              <div className="rutina-plan__textos">
-                <h2 className="tarjeta__titulo">{plan.nombre}</h2>
-                {plan.descripcion && <p className="tenue">{plan.descripcion}</p>}
-                <p className="rutina-meta tenue">
-                  <Icono nombre="calendario" tamano={14} />
-                  <span>{resumenAgenda}</span>
-                </p>
-              </div>
-              <div className="botonera">
-                {plan.activo ? (
-                  <span className="pastilla pastilla--progresion">Activa</span>
-                ) : (
-                  <button type="button" className="boton boton--chico" onClick={() => activar(plan)}>
-                    Activar
-                  </button>
-                )}
-                <button type="button" className="boton boton--chico" onClick={() => setEditor({ id: Date.now(), plan })}>
-                  <Icono nombre="editar" tamano={16} />
-                  Editar
-                </button>
-              </div>
-            </header>
-            <div className="rutina-dias">
-              {plan.dias.map((d) => (
-                <div key={d.orden} className="rutina-dias__columna">
-                  <h3 className="rutina-dias__nombre">
-                    {d.dia_semana !== null && d.dia_semana !== undefined && (
-                      <span className="pastilla-dia">{diaSemanaCorto(d.dia_semana)}</span>
-                    )}
-                    <span>{d.nombre}</span>
-                  </h3>
-                  <ol className="lista-ejercicios">
-                    {d.ejercicios.map(({ ejercicio, series }) => (
-                      <li key={ejercicio.id}>
-                        <span>{ejercicio.nombre}</span>
-                        <span className="tenue cifra">
-                          {series} × {rangoReps(ejercicio.reps_min, ejercicio.reps_max)}
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              ))}
-            </div>
-          </section>
-        );
-      })}
+      {plan && <TarjetaRutina key={plan.id} plan={plan} onActivar={activar} onEditar={() => setEditor({ id: Date.now(), plan })} />}
       <Hoja titulo={editor?.plan ? editor.plan.nombre : 'Nueva rutina'} abierta={Boolean(editor)} onCerrar={() => setEditor(null)} ancha>
-        {editor && <EditorPlan key={editor.id} plan={editor.plan} ejercicios={ejercicios} onListo={() => setEditor(null)} />}
+        {editor && <EditorPlan key={editor.id} plan={editor.plan} ejercicios={ejercicios} onListo={cerrarEditor} />}
       </Hoja>
     </>
   );

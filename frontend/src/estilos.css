@@ -2388,6 +2388,37 @@ a.chip {
 
 /* ---------- Editor de rutinas ---------- */
 
+.rutina-pestanas {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.rutina-pestanas button {
+  display: flex;
+  flex: 1 0 64px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 46px;
+  padding: 4px 6px;
+  line-height: 1.2;
+}
+
+.rutina-pestanas small {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.rutina-pestanas span {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .rutina-dias {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -2600,7 +2631,35 @@ details.tarjeta > summary {
 
 .barra-seccion {
   display: flex;
+  align-items: flex-start;
   justify-content: flex-end;
+  gap: var(--espacio-3);
+}
+
+.barra-seccion > .desplegable {
+  flex: 1;
+  max-width: 420px;
+  margin-right: auto;
+}
+
+/* Acá el panel va por encima, sin empujar la tarjeta; en las hojas sigue en el flujo para que no se corte */
+.barra-seccion > .desplegable {
+  position: relative;
+}
+
+.barra-seccion .desplegable__panel {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 100%;
+  min-width: min(300px, calc(100vw - 2 * var(--espacio-4)));
+  box-shadow: 0 12px 32px -8px rgb(0 0 0 / 45%);
+}
+
+.barra-seccion > .boton {
+  flex: none;
+  min-height: 46px;
 }
 
 .lista-ejercicios--amplia li {
