@@ -1,6 +1,6 @@
 # Gym
 
-> **Versión** 1.9.0 · **Última actualización** 2026-12-19 · [Desarrollo, APK e historial de versiones](docs/DESARROLLO.md)
+> **Versión** 1.9.1 · **Última actualización** 2026-12-19 · [Desarrollo, APK e historial de versiones](docs/DESARROLLO.md)
 
 Libreta de gimnasio que te dice qué toca hoy, con cuánto peso arrancar cada ejercicio y cuándo descargar. La hice para volver a entrenar después de mucho tiempo con un plan que crece conmigo: dos días por semana al principio, después tres y en unos meses cuatro.
 
@@ -15,12 +15,12 @@ Esta rama es la **app Android**: todo queda en el teléfono, anda sin señal en 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/capturas/celular-oscuro.webp">
-  <img src="docs/capturas/celular-claro.webp" alt="Hoy con la semana y el entrenamiento que toca, Entrenar con la sugerencia de peso, Progreso de la sentadilla y Cuerpo con el peso y las medidas, en el celular" width="100%">
+  <img src="docs/capturas/celular-claro.webp" alt="Hoy con la semana del ciclo y el entrenamiento que toca, Entrenar con la sugerencia de peso, una serie hecha y el descanso en marcha, Progreso de la sentadilla y Cuerpo con el peso y las medidas, en el celular" width="100%">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/capturas/escritorio-hoy-oscuro.webp">
-  <img src="docs/capturas/escritorio-hoy-claro.webp" alt="Hoy en pantalla grande: la semana con lo hecho y lo programado, el Día B que toca, en qué semana del ciclo estás y los últimos entrenamientos" width="100%">
+  <img src="docs/capturas/escritorio-hoy-claro.webp" alt="Hoy en pantalla grande: la semana del ciclo con lo hecho y lo programado, el Día B que toca y los últimos entrenamientos" width="100%">
 </picture>
 
 <sub>Las capturas usan datos inventados: ocho semanas de la rutina de 2 días. Siguen el tema claro u oscuro de GitHub, igual que la app sigue el del dispositivo.</sub>
@@ -39,7 +39,7 @@ Esta rama es la **app Android**: todo queda en el teléfono, anda sin señal en 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/capturas/escritorio-entrenar-oscuro.webp">
-  <img src="docs/capturas/escritorio-entrenar-claro.webp" alt="Entrenar: cada ejercicio con la vez pasada, la sugerencia de peso y sus series, y el avance del día al costado" width="100%">
+  <img src="docs/capturas/escritorio-entrenar-claro.webp" alt="Entrenar: cada ejercicio con la vez pasada, la sugerencia de peso, el calentamiento, los discos por lado y sus series, con el descanso en marcha y el avance del día al costado" width="100%">
 </picture>
 
 <picture>
@@ -54,7 +54,7 @@ Esta rama es la **app Android**: todo queda en el teléfono, anda sin señal en 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/capturas/escritorio-rutina-oscuro.webp">
-  <img src="docs/capturas/escritorio-rutina-claro.webp" alt="Rutina: la Fase 1 de 2 días activa y la Fase 2 de 3 días, con el día de la semana y las series de cada ejercicio" width="100%">
+  <img src="docs/capturas/escritorio-rutina-claro.webp" alt="Rutina: el selector de rutinas y la Fase 1 de 2 días, activa, con el día de la semana y las series de cada ejercicio" width="100%">
 </picture>
 
 </details>
