@@ -64,6 +64,7 @@ export async function crearEjercicio(datos) {
     reps_min: Number(datos.reps_min),
     reps_max: Number(datos.reps_max),
     equipo: datos.equipo,
+    calentamiento: datos.calentamiento ?? datos.tipo === 'compuesto',
     notas: (datos.notas || '').trim() || null,
     archivado: false,
   };
@@ -93,6 +94,7 @@ export async function actualizarEjercicio(id, datos) {
     validarEquipo(datos.equipo);
     ej.equipo = datos.equipo;
   }
+  if (datos.calentamiento !== undefined) ej.calentamiento = Boolean(datos.calentamiento);
   if (datos.notas !== undefined) ej.notas = (datos.notas || '').trim() || null;
   if (datos.archivado !== undefined) ej.archivado = Boolean(datos.archivado);
 

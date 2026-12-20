@@ -1687,6 +1687,11 @@ a.chip {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 2px 12px;
+  min-height: 50px;
+}
+
+.ejercicio__cabecera > :not(.ejercicio__girar) {
+  grid-column: 1;
 }
 
 .ejercicio__girar {
@@ -1779,6 +1784,30 @@ a.chip {
 .sugerencia__motivo {
   font-size: 13.5px;
   color: var(--tinta-2);
+}
+
+.calentamiento {
+  display: grid;
+  gap: var(--espacio-2);
+  font-size: 14.5px;
+}
+
+.calentamiento__cabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+}
+
+.calentamiento__series {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  min-height: 34px;
+}
+
+.calentamiento .chip {
+  --chip: var(--verde);
 }
 
 .series {
@@ -1938,7 +1967,12 @@ a.chip {
 
 .ejercicio__acciones {
   display: flex;
+  align-items: center;
   gap: var(--espacio-2);
+}
+
+.ejercicio__acciones .enlace-boton {
+  margin-left: auto;
 }
 
 .series-hechas {
@@ -1981,9 +2015,17 @@ a.chip {
 .descanso__texto {
   display: flex;
   flex: 1;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
+  min-height: 44px;
+  color: inherit;
   font-weight: 600;
+  text-decoration: none;
+}
+
+/* Lo último de cada página no queda tapado por la barra */
+.marco:has(.descanso) .contenido {
+  padding-bottom: calc(var(--nav-alto) + var(--espacio-6) + 72px + env(safe-area-inset-bottom));
 }
 
 .descanso__texto strong {
@@ -2012,6 +2054,11 @@ a.chip {
 .descanso.es-listo {
   background: var(--verde);
   animation: latido-descanso 0.6s ease-in-out 3 alternate;
+}
+
+.descanso.es-pasado {
+  background: var(--ambar-texto);
+  animation: none;
 }
 
 @keyframes latido-descanso {

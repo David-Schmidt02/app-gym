@@ -1,3 +1,5 @@
+import { conCalentamiento, seriesCalentamiento } from '../lib/calentamiento';
+import { discosPorLado, usaDiscos } from '../lib/discos';
 import { fechaConDia, kg, nombreGrupo, parsearNumero, rangoReps, resumirSeries } from '../lib/formato';
 import { pasoDe } from '../local/equipos';
 import Carrusel from './Carrusel';
@@ -28,14 +30,41 @@ function Sugerencia({ sugerencia }) {
   );
 }
 
+/** Ocupa siempre el mismo alto, con o sin peso elegido, para no correr las series de abajo. */
+function Calentamiento({ ejercicio, peso, hechas, onMarcar, onQuitar }) {
+  const series = seriesCalentamiento(ejercicio, peso);
+  return (
+    <div className="calentamiento" role="group" aria-label={`Calentamiento de ${ejercicio.nombre}`}>
+      <p className="calentamiento__cabecera">
+        <span className="tenue">Calentamiento, no se guarda:</span>
+        <button type="button" className="enlace-boton enlace-boton--tenue" onClick={onQuitar} aria-label={`Quitar el calentamiento de ${ejercicio.nombre}`}>
+          Quitar
+        </button>
+      </p>
+      <div className="calentamiento__series">
+        {series.map(({ parte, reps, peso_kg }, i) => (
+          <button key={parte} type="button" className="chip chip--chico cifra" aria-pressed={hechas.includes(i)} disabled={peso_kg === null} onClick={() => onMarcar(i)}>
+            {hechas.includes(i) && <Icono nombre="listo" tamano={14} grosor={2.6} />}
+            {peso_kg === null ? `${parte * 100} %` : `${kg(peso_kg)} kg`} × {reps}
+          </button>
+        ))}
+        {!series.length && <span className="tenue">Con este peso no hace falta</span>}
+      </div>
+    </div>
+  );
+}
+
 /**
  * Un ejercicio del entrenamiento: lo de la vez pasada, la sugerencia y una fila por serie.
  * `filas`: [{ peso, reps, hecha }] con peso y reps como texto, igual que en el borrador guardado.
+ * `calentadas`: índices de las series de calentamiento ya hechas.
  * `original` es el de la rutina cuando hoy se hace otro en su lugar; `previos`, las series ya hechas con los anteriores.
  */
-export default function TarjetaEjercicio({ item, filas, previos, original, onCambiar, onMarcar, onSumar, onQuitar, onAbrirReemplazos, onVolver }) {
+export default function TarjetaEjercicio({ item, filas, previos, original, calentadas, onCambiar, onMarcar, onCalentar, onUsarCalentamiento, onSumar, onQuitar, onAbrirReemplazos, onVolver }) {
   const { ejercicio, ultima_vez: ultima, sugerencia } = item;
   const hechas = filas.filter((f) => f.hecha).length;
+  const calienta = conCalentamiento(ejercicio);
+  const discos = discosPorLado(ejercicio, parsearNumero((filas.find((f) => !f.hecha) ?? filas.at(-1))?.peso));
   const pesoInicial = sugerencia.peso_kg ?? (ejercicio.tipo === 'compuesto' ? 20 : 5);
   // Con el mismo peso, la meta es una rep más que la vez pasada en esa serie
   const repsIniciales = (i) => {
@@ -85,6 +114,20 @@ export default function TarjetaEjercicio({ item, filas, previos, original, onCam
       </p>
       <Sugerencia sugerencia={sugerencia} />
       {ejercicio.notas && <p className="ejercicio__notas">{ejercicio.notas}</p>}
+      {calienta && (
+        <Calentamiento
+          ejercicio={ejercicio}
+          peso={parsearNumero(filas[0]?.peso)}
+          hechas={calentadas}
+          onMarcar={onCalentar}
+          onQuitar={() => onUsarCalentamiento(false)}
+        />
+      )}
+      {usaDiscos(ejercicio) && (
+        <p className="ejercicio__ultima">
+          <span className="tenue">Discos por lado:</span> <span className="cifra">{discos ? `${discos.map(kg).join(' + ')} kg` : '—'}</span>
+        </p>
+      )}
       <ol className="series">
         {filas.map((fila, i) => (
           <li key={i} className={`serie-fila${fila.hecha ? ' es-hecha' : ''}`}>
@@ -140,6 +183,16 @@ export default function TarjetaEjercicio({ item, filas, previos, original, onCam
           <button type="button" className="boton boton--chico" onClick={onQuitar}>
             <Icono nombre="menos" tamano={16} />
             Serie
+          </button>
+        )}
+        {!calienta && (
+          <button
+            type="button"
+            className="enlace-boton enlace-boton--tenue"
+            onClick={() => onUsarCalentamiento(true)}
+            aria-label={`Agregar calentamiento a ${ejercicio.nombre}`}
+          >
+            + Calentar
           </button>
         )}
       </div>

@@ -1,21 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import Descanso from '../componentes/Descanso';
 import Estado from '../componentes/Estado';
 import FormEjercicio from '../componentes/FormEjercicio';
 import Hoja from '../componentes/Hoja';
 import LugarEjercicio from '../componentes/LugarEjercicio';
-import { useApp } from '../estado/contextos';
+import { useApp, useDescanso } from '../estado/contextos';
 import { useApi } from '../estado/useApi';
+import { usePantallaEncendida } from '../estado/usePantallaEncendida';
 import { api } from '../lib/api';
+import { nuevoDescanso } from '../lib/descanso';
 import { hoyIso, kg, parsearNumero, SEMANAS } from '../lib/formato';
 import { filasIniciales, lugarDe, opcionesDelLugar, reemplazar } from '../lib/reemplazos';
 
 const CLAVE_BORRADORES = 'gym.borradores';
 const DESCANSO_SEGUNDOS = { compuesto: 120, aislado: 75 };
-
-/** Instante (ms) en que termina un descanso que empieza ahora. */
-const finDeDescanso = (segundos) => Date.now() + segundos * 1000;
 
 /**
  * Los entrenamientos en curso viven en el teléfono hasta terminarlos, uno por día de la rutina:
@@ -49,6 +47,7 @@ function borradorNuevo(datos) {
     notas: '',
     filas: Object.fromEntries(datos.ejercicios.map((item) => [item.ejercicio.id, filasIniciales(item)])),
     cambios: {},
+    calentamiento: {},
   };
 }
 
@@ -57,12 +56,16 @@ function Sesion({ datos, plan }) {
   const navegar = useNavigate();
   const clave = `${datos.plan_id}:${datos.dia_orden}`;
   const [estado, setEstado] = useState(() => borradores.leer(clave) ?? borradorNuevo(datos));
-  const [descanso, setDescanso] = useState(null);
+  const { descanso, descansar } = useDescanso();
+  const ruta = `/entrenar/${datos.dia_orden}`;
   const [descartando, setDescartando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [grupoNuevo, setGrupoNuevo] = useState(null);
 
   useEffect(() => borradores.guardar(clave, estado), [clave, estado]);
+  usePantallaEncendida();
+
+  const lugares = datos.ejercicios.map((item) => ({ item, ...lugarDe(estado, item) }));
 
   const cambiarFilas = useCallback((ejercicioId, cambio) => {
     setEstado((previo) => ({ ...previo, filas: { ...previo.filas, [ejercicioId]: cambio(previo.filas[ejercicioId] ?? []) } }));
@@ -75,13 +78,29 @@ function Sesion({ datos, plan }) {
       return;
     }
     cambiarFilas(item.ejercicio.id, (filas) => filas.map((f, j) => (j === i ? { ...f, hecha: !f.hecha } : f)));
-    if (!fila.hecha) {
-      const total = DESCANSO_SEGUNDOS[item.ejercicio.tipo];
-      setDescanso({ hasta: finDeDescanso(total), total });
-    }
+    if (fila.hecha) return;
+    const esEste = ({ actual }) => actual.ejercicio.id === item.ejercicio.id;
+    // Primero lo que falta de este ejercicio; después, en el orden del día
+    const siguiente = [...lugares.filter(esEste), ...lugares].find((lugar) => lugar.filas.some((f, j) => !f.hecha && !(esEste(lugar) && j === i)));
+    descansar(siguiente ? { ...nuevoDescanso(DESCANSO_SEGUNDOS[item.ejercicio.tipo]), siguiente: siguiente.actual.ejercicio.nombre, ruta } : null);
   };
 
-  const lugares = datos.ejercicios.map((item) => ({ item, ...lugarDe(estado, item) }));
+  const calentar = (id, i) =>
+    setEstado((previo) => {
+      const hechas = previo.calentamiento?.[id] ?? [];
+      return { ...previo, calentamiento: { ...previo.calentamiento, [id]: hechas.includes(i) ? hechas.filter((j) => j !== i) : [...hechas, i] } };
+    });
+
+  /** Queda guardado en el ejercicio, para las próximas veces. */
+  const usarCalentamiento = async (ejercicio, usar) => {
+    try {
+      await api(`/ejercicios/${ejercicio.id}`, { method: 'PATCH', body: { calentamiento: usar } });
+      refrescar();
+      avisar(`${ejercicio.nombre}: ${usar ? 'con' : 'sin'} calentamiento de ahora en más`);
+    } catch (error) {
+      avisar(error.message);
+    }
+  };
 
   const terminar = async () => {
     const series = lugares.flatMap(({ actual, filas, previos }) =>
@@ -107,6 +126,7 @@ function Sesion({ datos, plan }) {
         },
       });
       borradores.guardar(clave, null);
+      descansar(null);
       refrescar();
       avisar('¡Entrenamiento guardado!');
       navegar(`/historial/${sesion.id}`, { replace: true });
@@ -119,7 +139,7 @@ function Sesion({ datos, plan }) {
   const descartar = () => {
     setEstado(borradorNuevo(datos));
     setDescartando(false);
-    setDescanso(null);
+    if (descanso?.ruta === ruta) descansar(null);
   };
 
   const todasLasFilas = lugares.flatMap(({ filas, previos }) => [...previos.flatMap((p) => p.filas), ...filas]);
@@ -166,7 +186,10 @@ function Sesion({ datos, plan }) {
                 onReemplazar={(elegido) => setEstado((previo) => reemplazar(previo, item, elegido))}
                 onCrear={() => setGrupoNuevo(item.ejercicio.grupo)}
                 onCambiar={(i, cambio) => cambiarFilas(id, (filas) => filas.map((f, j) => (j === i ? { ...f, ...cambio } : f)))}
+                calentadas={estado.calentamiento?.[id] ?? []}
                 onMarcar={(i) => marcar(lugar.actual, i)}
+                onCalentar={(i) => calentar(id, i)}
+                onUsarCalentamiento={(usar) => usarCalentamiento(lugar.actual.ejercicio, usar)}
                 onSumar={() => cambiarFilas(id, (filas) => [...filas, { peso: filas.at(-1)?.peso ?? '', reps: '', hecha: false }])}
                 onQuitar={() => cambiarFilas(id, (filas) => filas.slice(0, -1))}
               />
@@ -230,16 +253,6 @@ function Sesion({ datos, plan }) {
       <Hoja titulo="Nuevo ejercicio" abierta={grupoNuevo !== null} onCerrar={() => setGrupoNuevo(null)}>
         {grupoNuevo && <FormEjercicio grupoInicial={grupoNuevo} onListo={() => setGrupoNuevo(null)} />}
       </Hoja>
-
-      {descanso && (
-        <Descanso
-          key={descanso.hasta - descanso.total * 1000}
-          hasta={descanso.hasta}
-          total={descanso.total}
-          onSumar={() => setDescanso((d) => ({ hasta: Math.max(d.hasta, Date.now()) + 15_000, total: d.total + 15 }))}
-          onCerrar={() => setDescanso(null)}
-        />
-      )}
     </>
   );
 }

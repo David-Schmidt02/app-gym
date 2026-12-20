@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Marco from './componentes/Marco';
 import { useSesion } from './estado/contextos';
 import ProveedorApp from './estado/ProveedorApp';
+import ProveedorDescanso from './estado/ProveedorDescanso';
 import Ajustes from './paginas/Ajustes';
 import Cuerpo from './paginas/Cuerpo';
 import Entrenar from './paginas/Entrenar';
@@ -19,7 +20,13 @@ export default function App() {
     <BrowserRouter>
       <ProveedorApp>
         <Routes>
-          <Route element={<Marco />}>
+          <Route
+            element={
+              <ProveedorDescanso>
+                <Marco />
+              </ProveedorDescanso>
+            }
+          >
             <Route index element={<Hoy />} />
             <Route path="entrenar" element={<Entrenar />} />
             <Route path="entrenar/:dia" element={<Entrenar />} />
