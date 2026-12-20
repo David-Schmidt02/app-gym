@@ -1,12 +1,14 @@
 /** Segundos en verde después del cero, antes de empezar a contar lo que pasó. */
 export const MARGEN_SEGUNDOS = 5;
-const VIGENCIA_MS = 10 * 60_000;
+export const VIGENCIA_MS = 10 * 60_000;
 
 export const nuevoDescanso = (segundos, ahora = Date.now()) => ({ hasta: ahora + segundos * 1000, total: segundos });
 
 /** Suma tiempo al descanso en curso; si ya terminó, arranca uno nuevo con esos segundos. */
 export const extenderDescanso = (descanso, segundos, ahora = Date.now()) =>
-  descanso.hasta > ahora ? { hasta: descanso.hasta + segundos * 1000, total: descanso.total + segundos } : nuevoDescanso(segundos, ahora);
+  descanso.hasta > ahora
+    ? { ...descanso, hasta: descanso.hasta + segundos * 1000, total: descanso.total + segundos }
+    : { ...descanso, ...nuevoDescanso(segundos, ahora) };
 
 /** Al reabrir la app, uno que terminó hace rato ya no dice nada. */
 export const descansoVigente = (descanso, ahora = Date.now()) => (descanso && ahora - descanso.hasta < VIGENCIA_MS ? descanso : null);

@@ -1,6 +1,8 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { useSesion } from '../estado/contextos';
+import { useDescanso, useSesion } from '../estado/contextos';
 import { TEMAS, useTema } from '../estado/tema';
+import { extenderDescanso } from '../lib/descanso';
+import Descanso from './Descanso';
 import Icono from './Icono';
 import Marca from './Marca';
 
@@ -47,6 +49,7 @@ function PieNav() {
 /** Navegación: barra inferior con «Entrenar» al centro (celular) o columna lateral (escritorio). */
 export default function Marco() {
   const navegar = useNavigate();
+  const { descanso, descansar } = useDescanso();
   return (
     <div className="marco">
       <nav className="nav" aria-label="Secciones">
@@ -68,6 +71,16 @@ export default function Marco() {
       <main className="contenido">
         <Outlet />
       </main>
+      {descanso && (
+        <Descanso
+          key={descanso.hasta - descanso.total * 1000}
+          hasta={descanso.hasta}
+          total={descanso.total}
+          ruta={descanso.ruta}
+          onSumar={() => descansar(extenderDescanso(descanso, 15))}
+          onCerrar={() => descansar(null)}
+        />
+      )}
     </div>
   );
 }

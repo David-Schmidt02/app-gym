@@ -1,14 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { calentamientosDelDia, seriesCalentamiento } from '../calentamiento';
+import { conCalentamiento, seriesCalentamiento } from '../calentamiento';
 import { descansoVigente, extenderDescanso, faseDescanso, nuevoDescanso } from '../descanso';
 import { discosPorLado } from '../discos';
 
-const ejercicio = (id, equipo, tipo = 'compuesto', grupo = 'pecho') => ({ id, equipo, tipo, grupo });
-const lugar = (ej, { peso = '60', hechas = 0, previos = [] } = {}) => ({
-  actual: { ejercicio: ej },
-  filas: [0, 1, 2].map((i) => ({ peso, reps: '8', hecha: i < hechas })),
-  previos,
-});
+const ejercicio = (equipo, tipo = 'compuesto') => ({ equipo, tipo });
+const resumen = (series) => series.map((s) => [s.peso_kg, s.reps]);
 
 describe('Cuenta del descanso', () => {
   it('baja hasta cero, espera el margen y después cuenta para arriba', () => {
@@ -36,37 +32,34 @@ describe('Cuenta del descanso', () => {
 
 describe('Calentamiento', () => {
   it('propone la mitad y tres cuartos del peso, en valores cargables', () => {
-    expect(seriesCalentamiento(ejercicio(1, 'barra'), 60)).toEqual([{ peso_kg: 30, reps: 8 }, { peso_kg: 45, reps: 4 }]);
-    expect(seriesCalentamiento(ejercicio(1, 'mancuerna'), 22.5)).toEqual([{ peso_kg: 12.5, reps: 8 }, { peso_kg: 17.5, reps: 4 }]);
+    expect(resumen(seriesCalentamiento(ejercicio('barra'), 60))).toEqual([[30, 8], [45, 4]]);
+    expect(resumen(seriesCalentamiento(ejercicio('mancuerna'), 22.5))).toEqual([[12.5, 8], [17.5, 4]]);
   });
 
-  it('con poco peso, sin peso o en un aislado no inventa series', () => {
-    expect(seriesCalentamiento(ejercicio(1, 'barra'), 10)).toEqual([{ peso_kg: 5, reps: 8 }]);
-    expect(seriesCalentamiento(ejercicio(1, 'barra'), 5)).toEqual([]);
-    expect(seriesCalentamiento(ejercicio(1, 'barra'), null)).toEqual([]);
-    expect(seriesCalentamiento(ejercicio(1, 'polea', 'aislado'), 40)).toEqual([]);
+  it('sin peso elegido ocupa el mismo lugar y con muy poco no inventa series', () => {
+    expect(resumen(seriesCalentamiento(ejercicio('barra'), null))).toEqual([[null, 8], [null, 4]]);
+    expect(resumen(seriesCalentamiento(ejercicio('barra'), 10))).toEqual([[5, 8]]);
+    expect(seriesCalentamiento(ejercicio('barra'), 5)).toEqual([]);
   });
 
-  it('solo en el primer compuesto de cada grupo, hasta que el grupo empieza a trabajar', () => {
-    const banca = ejercicio(1, 'barra');
-    const inclinado = ejercicio(2, 'mancuerna');
-    const sentadilla = ejercicio(3, 'barra', 'compuesto', 'cuadriceps');
-    expect(Object.keys(calentamientosDelDia([lugar(banca), lugar(inclinado), lugar(sentadilla)]))).toEqual(['1', '3']);
-    expect(Object.keys(calentamientosDelDia([lugar(banca), lugar(inclinado, { hechas: 1 }), lugar(sentadilla)]))).toEqual(['3']);
-    expect(calentamientosDelDia([lugar(banca, { previos: [{}] })])).toEqual({});
+  it('lo llevan los compuestos, salvo que el ejercicio diga otra cosa', () => {
+    expect(conCalentamiento(ejercicio('barra'))).toBe(true);
+    expect(conCalentamiento(ejercicio('polea', 'aislado'))).toBe(false);
+    expect(conCalentamiento({ ...ejercicio('barra'), calentamiento: false })).toBe(false);
+    expect(conCalentamiento({ ...ejercicio('polea', 'aislado'), calentamiento: true })).toBe(true);
   });
 });
 
 describe('Discos por lado', () => {
   it('reparte el peso anotado entre los dos lados', () => {
-    expect(discosPorLado(ejercicio(1, 'barra'), 60)).toEqual([20, 10]);
-    expect(discosPorLado(ejercicio(1, 'maquina'), 35)).toEqual([15, 2.5]);
-    expect(discosPorLado(ejercicio(1, 'barra'), 100)).toEqual([20, 20, 10]);
+    expect(discosPorLado(ejercicio('barra'), 60)).toEqual([20, 10]);
+    expect(discosPorLado(ejercicio('maquina'), 35)).toEqual([15, 2.5]);
+    expect(discosPorLado(ejercicio('barra'), 100)).toEqual([20, 20, 10]);
   });
 
   it('no aparece sin discos, sin peso o si el peso no se puede armar', () => {
-    expect(discosPorLado(ejercicio(1, 'mancuerna'), 20)).toBeNull();
-    expect(discosPorLado(ejercicio(1, 'barra'), null)).toBeNull();
-    expect(discosPorLado(ejercicio(1, 'barra'), 21)).toBeNull();
+    expect(discosPorLado(ejercicio('mancuerna'), 20)).toBeNull();
+    expect(discosPorLado(ejercicio('barra'), null)).toBeNull();
+    expect(discosPorLado(ejercicio('barra'), 21)).toBeNull();
   });
 });

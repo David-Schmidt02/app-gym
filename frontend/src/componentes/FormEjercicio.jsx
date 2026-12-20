@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../estado/contextos';
 import { api } from '../lib/api';
+import { conCalentamiento } from '../lib/calentamiento';
 import { GRUPOS, kg } from '../lib/formato';
 import { EQUIPOS, OPCIONES_EQUIPO } from '../local/equipos';
 import Carrusel from './Carrusel';
@@ -23,6 +24,7 @@ export default function FormEjercicio({ ejercicio, grupoInicial = 'pecho', onLis
     reps_min: String(ejercicio?.reps_min ?? 8),
     reps_max: String(ejercicio?.reps_max ?? 12),
     equipo: ejercicio?.equipo ?? 'barra',
+    calentamiento: ejercicio?.calentamiento,
     notas: ejercicio?.notas ?? '',
   }));
   const [enviando, setEnviando] = useState(false);
@@ -37,6 +39,7 @@ export default function FormEjercicio({ ejercicio, grupoInicial = 'pecho', onLis
       reps_min: Number(datos.reps_min),
       reps_max: Number(datos.reps_max),
       equipo: datos.equipo,
+      calentamiento: conCalentamiento(datos),
       notas: datos.notas || null,
     };
     setEnviando(true);
@@ -124,6 +127,10 @@ export default function FormEjercicio({ ejercicio, grupoInicial = 'pecho', onLis
           Anotás {EQUIPOS[datos.equipo].anotas}. Al completar el rango sube {kg(EQUIPOS[datos.equipo].paso)} kg ({EQUIPOS[datos.equipo].salto}).
         </p>
       </div>
+      <label className="interruptor">
+        <input type="checkbox" checked={conCalentamiento(datos)} onChange={(e) => setDatos((d) => ({ ...d, calentamiento: e.target.checked }))} />
+        Con series de calentamiento
+      </label>
       <label className="campo">
         <span>Notas (técnica, máquina, agarre…)</span>
         <input value={datos.notas} onChange={cambiar('notas')} maxLength={300} />
